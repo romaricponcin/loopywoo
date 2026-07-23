@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#111318">
+  <title>Loopywoo — Looper basse &amp; percussions</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header class="entete">
+    <h1 class="entete__titre">Loopywoo</h1>
+    <p class="entete__soustitre">Looper basse &amp; percussions</p>
+    <button type="button" class="btn btn--icone" id="btn-parametres" aria-label="Paramètres">⚙</button>
+  </header>
+
+  <main class="app">
+
+    <!-- ══ Entrée audio ══ -->
+    <section class="panneau panneau--entree" aria-labelledby="titre-entree">
+      <h2 class="panneau__titre" id="titre-entree">Entrée audio</h2>
+      <div class="entree">
+        <select class="entree__periph" id="select-periph" aria-label="Périphérique d'entrée">
+          <option>Interface audio USB (par défaut)</option>
+          <option>Micro intégré</option>
+        </select>
+        <div class="vumetre" aria-hidden="true">
+          <div class="vumetre__niveau" id="vumetre-niveau" style="width: 35%"></div>
+        </div>
+        <label class="interrupteur">
+          <input type="checkbox" id="chk-monitoring">
+          <span class="interrupteur__glissiere" aria-hidden="true"></span>
+          <span class="interrupteur__libelle">Monitoring</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- ══ Transport global ══ -->
+    <section class="transport" aria-label="Transport">
+      <div class="transport__infos">
+        <span class="transport__tempo" id="affichage-tempo">120 <small>BPM</small></span>
+        <span class="transport__mesure" id="affichage-mesure">4/4</span>
+        <span class="transport__position" id="affichage-position">—.—</span>
+      </div>
+      <button type="button" class="btn btn--stop-general" id="btn-stop-general">■ Tout arrêter</button>
+    </section>
+
+    <!-- ══ Pistes de boucle ══ -->
+    <section class="pistes" aria-label="Pistes de boucle">
+      <!-- Les 4 pistes sont générées par ce gabarit répété ; état initial : vide -->
+
+      <article class="piste piste--selectionnee" data-piste="1" data-etat="vide">
+        <header class="piste__entete">
+          <span class="piste__numero">1</span>
+          <span class="piste__etat-libelle">Vide</span>
+        </header>
+        <button type="button" class="piste__bouton" aria-label="Piste 1 : enregistrer">
+          <svg class="piste__anneau" viewBox="0 0 100 100" aria-hidden="true">
+            <circle class="piste__anneau-fond" cx="50" cy="50" r="45"/>
+            <circle class="piste__anneau-progression" cx="50" cy="50" r="45"/>
+          </svg>
+          <span class="piste__pastille" aria-hidden="true">●</span>
+        </button>
+        <div class="piste__actions">
+          <button type="button" class="btn btn--petit piste__stop" aria-label="Stop">■</button>
+          <button type="button" class="btn btn--petit piste__undo" aria-label="Annuler l'overdub">↶</button>
+          <button type="button" class="btn btn--petit piste__effacer" aria-label="Effacer">✕</button>
+        </div>
+        <div class="piste__reglages">
+          <input type="range" class="piste__volume" min="0" max="100" value="80" aria-label="Volume piste 1">
+          <button type="button" class="btn btn--petit piste__mute" aria-pressed="false" aria-label="Muet">M</button>
+        </div>
+        <div class="piste__longueur" role="radiogroup" aria-label="Longueur relative">
+          <button type="button" class="btn btn--choix" aria-checked="false">×½</button>
+          <button type="button" class="btn btn--choix" aria-checked="true">×1</button>
+          <button type="button" class="btn btn--choix" aria-checked="false">×2</button>
+        </div>
+      </article>
+
+      <article class="piste" data-piste="2" data-etat="vide">
+        <header class="piste__entete">
+          <span class="piste__numero">2</span>
+          <span class="piste__etat-libelle">Vide</span>
+        </header>
+        <button type="button" class="piste__bouton" aria-label="Piste 2 : enregistrer">
+          <svg class="piste__anneau" viewBox="0 0 100 100" aria-hidden="true">
+            <circle class="piste__anneau-fond" cx="50" cy="50" r="45"/>
+            <circle class="piste__anneau-progression" cx="50" cy="50" r="45"/>
+          </svg>
+          <span class="piste__pastille" aria-hidden="true">●</span>
+        </button>
+        <div class="piste__actions">
+          <button type="button" class="btn btn--petit piste__stop" aria-label="Stop">■</button>
+          <button type="button" class="btn btn--petit piste__undo" aria-label="Annuler l'overdub">↶</button>
+          <button type="button" class="btn btn--petit piste__effacer" aria-label="Effacer">✕</button>
+        </div>
+        <div class="piste__reglages">
+          <input type="range" class="piste__volume" min="0" max="100" value="80" aria-label="Volume piste 2">
+          <button type="button" class="btn btn--petit piste__mute" aria-pressed="false" aria-label="Muet">M</button>
+        </div>
+        <div class="piste__longueur" role="radiogroup" aria-label="Longueur relative">
+          <button type="button" class="btn btn--choix" aria-checked="false">×½</button>
+          <button type="button" class="btn btn--choix" aria-checked="true">×1</button>
+          <button type="button" class="btn btn--choix" aria-checked="false">×2</button>
+        </div>
+      </article>
+
+      <article class="piste" data-piste="3" data-etat="vide">
+        <header class="piste__entete">
+          <span class="piste__numero">3</span>
+          <span class="piste__etat-libelle">Vide</span>
+        </header>
+        <button type="button" class="piste__bouton" aria-label="Piste 3 : enregistrer">
+          <svg class="piste__anneau" viewBox="0 0 100 100" aria-hidden="true">
+            <circle class="piste__anneau-fond" cx="50" cy="50" r="45"/>
+            <circle class="piste__anneau-progression" cx="50" cy="50" r="45"/>
+          </svg>
+          <span class="piste__pastille" aria-hidden="true">●</span>
+        </button>
+        <div class="piste__actions">
+          <button type="button" class="btn btn--petit piste__stop" aria-label="Stop">■</button>
+          <button type="button" class="btn btn--petit piste__undo" aria-label="Annuler l'overdub">↶</button>
+          <button type="button" class="btn btn--petit piste__effacer" aria-label="Effacer">✕</button>
+        </div>
+        <div class="piste__reglages">
+          <input type="range" class="piste__volume" min="0" max="100" value="80" aria-label="Volume piste 3">
+          <button type="button" class="btn btn--petit piste__mute" aria-pressed="false" aria-label="Muet">M</button>
+        </div>
+        <div class="piste__longueur" role="radiogroup" aria-label="Longueur relative">
+          <button type="button" class="btn btn--choix" aria-checked="false">×½</button>
+          <button type="button" class="btn btn--choix" aria-checked="true">×1</button>
+          <button type="button" class="btn btn--choix" aria-checked="false">×2</button>
+        </div>
+      </article>
+
+      <article class="piste" data-piste="4" data-etat="vide">
+        <header class="piste__entete">
+          <span class="piste__numero">4</span>
+          <span class="piste__etat-libelle">Vide</span>
+        </header>
+        <button type="button" class="piste__bouton" aria-label="Piste 4 : enregistrer">
+          <svg class="piste__anneau" viewBox="0 0 100 100" aria-hidden="true">
+            <circle class="piste__anneau-fond" cx="50" cy="50" r="45"/>
+            <circle class="piste__anneau-progression" cx="50" cy="50" r="45"/>
+          </svg>
+          <span class="piste__pastille" aria-hidden="true">●</span>
+        </button>
+        <div class="piste__actions">
+          <button type="button" class="btn btn--petit piste__stop" aria-label="Stop">■</button>
+          <button type="button" class="btn btn--petit piste__undo" aria-label="Annuler l'overdub">↶</button>
+          <button type="button" class="btn btn--petit piste__effacer" aria-label="Effacer">✕</button>
+        </div>
+        <div class="piste__reglages">
+          <input type="range" class="piste__volume" min="0" max="100" value="80" aria-label="Volume piste 4">
+          <button type="button" class="btn btn--petit piste__mute" aria-pressed="false" aria-label="Muet">M</button>
+        </div>
+        <div class="piste__longueur" role="radiogroup" aria-label="Longueur relative">
+          <button type="button" class="btn btn--choix" aria-checked="false">×½</button>
+          <button type="button" class="btn btn--choix" aria-checked="true">×1</button>
+          <button type="button" class="btn btn--choix" aria-checked="false">×2</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- ══ Métronome ══ -->
+    <section class="panneau panneau--metronome" aria-labelledby="titre-metronome">
+      <h2 class="panneau__titre" id="titre-metronome">Métronome</h2>
+      <div class="metronome">
+        <label class="interrupteur">
+          <input type="checkbox" id="chk-metronome">
+          <span class="interrupteur__glissiere" aria-hidden="true"></span>
+          <span class="interrupteur__libelle">Actif</span>
+        </label>
+        <div class="metronome__tempo">
+          <label for="range-tempo">Tempo</label>
+          <input type="range" id="range-tempo" min="40" max="240" value="120">
+          <output for="range-tempo" id="sortie-tempo">120</output>
+        </div>
+        <div class="metronome__signature" role="radiogroup" aria-label="Signature rythmique">
+          <button type="button" class="btn btn--choix" aria-checked="true">4/4</button>
+          <button type="button" class="btn btn--choix" aria-checked="false">3/4</button>
+        </div>
+        <label class="interrupteur">
+          <input type="checkbox" id="chk-decompte" checked>
+          <span class="interrupteur__glissiere" aria-hidden="true"></span>
+          <span class="interrupteur__libelle">Décompte 1 mesure</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- ══ Pads de percussion ══ -->
+    <section class="panneau panneau--pads" aria-labelledby="titre-pads">
+      <h2 class="panneau__titre" id="titre-pads">Pads de percussion</h2>
+      <div class="pads">
+        <button type="button" class="pad" data-son="kick"><span class="pad__nom">Kick</span><kbd class="pad__touche">A</kbd></button>
+        <button type="button" class="pad" data-son="snare"><span class="pad__nom">Snare</span><kbd class="pad__touche">Z</kbd></button>
+        <button type="button" class="pad" data-son="hihat-ferme"><span class="pad__nom">Hi-hat fermé</span><kbd class="pad__touche">E</kbd></button>
+        <button type="button" class="pad" data-son="hihat-ouvert"><span class="pad__nom">Hi-hat ouvert</span><kbd class="pad__touche">R</kbd></button>
+        <button type="button" class="pad" data-son="clap"><span class="pad__nom">Clap</span><kbd class="pad__touche">Q</kbd></button>
+        <button type="button" class="pad" data-son="shaker"><span class="pad__nom">Shaker</span><kbd class="pad__touche">S</kbd></button>
+        <button type="button" class="pad" data-son="tom"><span class="pad__nom">Tom</span><kbd class="pad__touche">D</kbd></button>
+        <button type="button" class="pad" data-son="cowbell"><span class="pad__nom">Cowbell</span><kbd class="pad__touche">F</kbd></button>
+      </div>
+    </section>
+
+    <!-- ══ Export ══ -->
+    <section class="export">
+      <button type="button" class="btn btn--export" id="btn-export" disabled>⬇ Exporter le mix (WAV)</button>
+    </section>
+
+  </main>
+
+  <!-- ══ Panneau paramètres (volet) ══ -->
+  <div class="voile" id="voile" hidden></div>
+  <aside class="parametres" id="panneau-parametres" hidden aria-labelledby="titre-parametres">
+    <header class="parametres__entete">
+      <h2 id="titre-parametres">Paramètres</h2>
+      <button type="button" class="btn btn--icone" id="btn-fermer-parametres" aria-label="Fermer">✕</button>
+    </header>
+    <div class="parametres__contenu">
+      <div class="parametres__champ">
+        <label for="num-latence">Compensation de latence (ms)</label>
+        <input type="number" id="num-latence" min="-200" max="200" step="1" value="0">
+        <p class="parametres__aide">Décale les overdubs pour compenser la latence d'enregistrement de votre interface audio.</p>
+      </div>
+    </div>
+  </aside>
+
+  <footer class="pied">
+    <p>Espace = rec/lecture sur la piste sélectionnée · Touches 1–4 = choisir la piste</p>
+  </footer>
+
+  <script src="js/main.js"></script>
+</body>
+</html>

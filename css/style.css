@@ -1,0 +1,653 @@
+/* ═══════════════════════════════════════════════════════════════
+   Loopywoo — thème sombre « pédale de loop »
+   États piste : vide (gris) · rec (rouge) · overdub (orange) · lecture (vert)
+   ═══════════════════════════════════════════════════════════════ */
+
+:root {
+  /* Fonds */
+  --fond: #111318;
+  --fond-panneau: #1a1d24;
+  --fond-relief: #232732;
+  --bordure: #2e3340;
+
+  /* Textes */
+  --texte: #e8eaf0;
+  --texte-secondaire: #8b91a0;
+
+  /* Couleurs d'état */
+  --vide: #5a5f6a;
+  --rec: #ff3b30;
+  --overdub: #ff9500;
+  --lecture: #30d158;
+
+  /* Accents */
+  --accent: #4ea1ff;
+  --danger: #ff453a;
+
+  /* Dimensions */
+  --rayon: 12px;
+  --cible-tactile: 44px;
+
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--fond);
+  color: var(--texte);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ── En-tête ─────────────────────────────────────────────────── */
+
+.entete {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "titre bouton" "soustitre bouton";
+  align-items: center;
+  padding: 0.75rem 1rem 0.5rem;
+  gap: 0 0.5rem;
+}
+
+.entete__titre {
+  grid-area: titre;
+  margin: 0;
+  font-size: 1.4rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.entete__soustitre {
+  grid-area: soustitre;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--texte-secondaire);
+}
+
+/* ── Structure générale ──────────────────────────────────────── */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0 0.75rem 1rem;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.panneau {
+  background: var(--fond-panneau);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  padding: 0.75rem;
+}
+
+.panneau__titre {
+  margin: 0 0 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--texte-secondaire);
+}
+
+/* ── Boutons génériques ──────────────────────────────────────── */
+
+.btn {
+  font: inherit;
+  color: var(--texte);
+  background: var(--fond-relief);
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+  min-height: var(--cible-tactile);
+  min-width: var(--cible-tactile);
+  padding: 0.4rem 0.7rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.btn:active { transform: scale(0.96); }
+
+.btn--icone {
+  grid-area: bouton;
+  font-size: 1.3rem;
+  border-radius: 50%;
+  line-height: 1;
+}
+
+.btn--petit {
+  min-height: var(--cible-tactile);
+  min-width: var(--cible-tactile);
+  font-size: 1rem;
+  padding: 0.25rem;
+}
+
+.btn--choix {
+  min-height: 36px;
+  min-width: 44px;
+  font-size: 0.85rem;
+  color: var(--texte-secondaire);
+}
+
+.btn--choix[aria-checked="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #06131f;
+  font-weight: 700;
+}
+
+.btn--stop-general {
+  font-weight: 600;
+  color: var(--danger);
+  border-color: var(--danger);
+  background: transparent;
+}
+
+.btn--export {
+  width: 100%;
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ── Entrée audio ────────────────────────────────────────────── */
+
+.entree {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.entree__periph {
+  flex: 1 1 100%;
+  font: inherit;
+  color: var(--texte);
+  background: var(--fond-relief);
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+  min-height: var(--cible-tactile);
+  padding: 0.4rem 0.6rem;
+}
+
+.vumetre {
+  flex: 1 1 120px;
+  height: 14px;
+  background: var(--fond);
+  border: 1px solid var(--bordure);
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.vumetre__niveau {
+  height: 100%;
+  background: linear-gradient(90deg, var(--lecture) 0 60%, var(--overdub) 60% 85%, var(--rec) 85%);
+  border-radius: 7px;
+  transition: width 80ms linear;
+}
+
+/* ── Interrupteurs ───────────────────────────────────────────── */
+
+.interrupteur {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  min-height: var(--cible-tactile);
+}
+
+.interrupteur input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.interrupteur__glissiere {
+  width: 44px;
+  height: 24px;
+  background: var(--fond-relief);
+  border: 1px solid var(--bordure);
+  border-radius: 12px;
+  position: relative;
+  flex-shrink: 0;
+  transition: background 150ms;
+}
+
+.interrupteur__glissiere::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--texte-secondaire);
+  transition: transform 150ms, background 150ms;
+}
+
+.interrupteur input:checked + .interrupteur__glissiere {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.interrupteur input:checked + .interrupteur__glissiere::after {
+  transform: translateX(20px);
+  background: #fff;
+}
+
+.interrupteur__libelle {
+  font-size: 0.85rem;
+}
+
+/* ── Transport ───────────────────────────────────────────────── */
+
+.transport {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: var(--fond-panneau);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  padding: 0.5rem 0.75rem;
+}
+
+.transport__infos {
+  display: flex;
+  align-items: baseline;
+  gap: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.transport__tempo {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.transport__tempo small {
+  font-size: 0.7rem;
+  color: var(--texte-secondaire);
+  font-weight: 400;
+}
+
+.transport__mesure,
+.transport__position {
+  color: var(--texte-secondaire);
+  font-size: 0.95rem;
+}
+
+/* ── Pistes ──────────────────────────────────────────────────── */
+
+.pistes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+}
+
+.piste {
+  background: var(--fond-panneau);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  padding: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.piste--selectionnee {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 14px rgba(78, 161, 255, 0.25);
+}
+
+.piste__entete {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.piste__numero {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--fond-relief);
+  border: 1px solid var(--bordure);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.piste--selectionnee .piste__numero {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #06131f;
+}
+
+.piste__etat-libelle {
+  font-size: 0.75rem;
+  color: var(--texte-secondaire);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* Gros bouton rond + anneau de progression */
+
+.piste__bouton {
+  position: relative;
+  width: min(31vw, 120px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  touch-action: manipulation;
+}
+
+.piste__bouton:active { transform: scale(0.97); }
+
+.piste__anneau {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.piste__anneau-fond,
+.piste__anneau-progression {
+  fill: none;
+  stroke-width: 6;
+}
+
+.piste__anneau-fond { stroke: var(--fond-relief); }
+
+.piste__anneau-progression {
+  stroke: var(--vide);
+  stroke-linecap: round;
+  stroke-dasharray: 282.74; /* 2π × r(45) */
+  stroke-dashoffset: 282.74; /* plein = 0, vide = 282.74 */
+  transition: stroke 150ms;
+}
+
+.piste__pastille {
+  position: absolute;
+  inset: 14%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--fond-relief), var(--fond-panneau) 70%);
+  border: 2px solid var(--vide);
+  font-size: 1.6rem;
+  color: var(--vide);
+  transition: border-color 150ms, color 150ms, box-shadow 150ms;
+}
+
+/* Couleurs selon l'état de la piste */
+
+.piste[data-etat="rec"] .piste__pastille {
+  border-color: var(--rec);
+  color: var(--rec);
+  box-shadow: 0 0 16px rgba(255, 59, 48, 0.5);
+  animation: pulsation 1s ease-in-out infinite;
+}
+.piste[data-etat="rec"] .piste__anneau-progression { stroke: var(--rec); }
+.piste[data-etat="rec"] .piste__etat-libelle { color: var(--rec); }
+
+.piste[data-etat="overdub"] .piste__pastille {
+  border-color: var(--overdub);
+  color: var(--overdub);
+  box-shadow: 0 0 16px rgba(255, 149, 0, 0.5);
+  animation: pulsation 1s ease-in-out infinite;
+}
+.piste[data-etat="overdub"] .piste__anneau-progression { stroke: var(--overdub); }
+.piste[data-etat="overdub"] .piste__etat-libelle { color: var(--overdub); }
+
+.piste[data-etat="lecture"] .piste__pastille {
+  border-color: var(--lecture);
+  color: var(--lecture);
+  box-shadow: 0 0 12px rgba(48, 209, 88, 0.4);
+}
+.piste[data-etat="lecture"] .piste__anneau-progression { stroke: var(--lecture); }
+.piste[data-etat="lecture"] .piste__etat-libelle { color: var(--lecture); }
+
+.piste[data-etat="stop"] .piste__pastille {
+  border-color: var(--texte-secondaire);
+  color: var(--texte-secondaire);
+}
+
+@keyframes pulsation {
+  50% { opacity: 0.65; }
+}
+
+/* Actions et réglages de piste */
+
+.piste__actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.piste__reglages {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.piste__volume {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+  min-height: var(--cible-tactile);
+}
+
+.piste__mute[aria-pressed="true"] {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+.piste__longueur {
+  display: flex;
+  gap: 0.3rem;
+}
+
+/* ── Métronome ───────────────────────────────────────────────── */
+
+.metronome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.2rem;
+}
+
+.metronome__tempo {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.85rem;
+}
+
+.metronome__tempo input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+  min-height: var(--cible-tactile);
+}
+
+.metronome__tempo output {
+  min-width: 2.5em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.metronome__signature {
+  display: flex;
+  gap: 0.3rem;
+}
+
+/* ── Pads de percussion ──────────────────────────────────────── */
+
+.pads {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+}
+
+.pad {
+  font: inherit;
+  color: var(--texte);
+  background: linear-gradient(180deg, var(--fond-relief), var(--fond-panneau));
+  border: 1px solid var(--bordure);
+  border-radius: 10px;
+  min-height: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  padding: 0.4rem 0.2rem;
+}
+
+.pad:active,
+.pad.pad--actif {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #06131f;
+}
+
+.pad__nom {
+  font-size: 0.72rem;
+  text-align: center;
+  line-height: 1.15;
+}
+
+.pad__touche {
+  font-family: inherit;
+  font-size: 0.65rem;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--bordure);
+  border-radius: 4px;
+  padding: 0 0.35em;
+  color: var(--texte-secondaire);
+}
+
+.pad:active .pad__touche,
+.pad.pad--actif .pad__touche {
+  color: #06131f;
+  border-color: rgba(0, 0, 0, 0.3);
+}
+
+/* ── Paramètres (volet) ──────────────────────────────────────── */
+
+.voile {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 10;
+}
+
+.parametres {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(85vw, 340px);
+  background: var(--fond-panneau);
+  border-left: 1px solid var(--bordure);
+  z-index: 11;
+  padding: 1rem;
+  overflow-y: auto;
+}
+
+.parametres__entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.parametres__entete h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.parametres__champ label {
+  display: block;
+  font-size: 0.85rem;
+  margin-bottom: 0.4rem;
+}
+
+.parametres__champ input {
+  font: inherit;
+  color: var(--texte);
+  background: var(--fond-relief);
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+  min-height: var(--cible-tactile);
+  padding: 0.4rem 0.6rem;
+  width: 100%;
+}
+
+.parametres__aide {
+  font-size: 0.75rem;
+  color: var(--texte-secondaire);
+  margin: 0.4rem 0 0;
+}
+
+/* ── Pied de page ────────────────────────────────────────────── */
+
+.pied {
+  text-align: center;
+  color: var(--texte-secondaire);
+  font-size: 0.72rem;
+  padding: 0 1rem 1rem;
+}
+
+.pied p { margin: 0; }
+
+/* ── Desktop : pistes sur une rangée ─────────────────────────── */
+
+@media (min-width: 700px) {
+  .pistes {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .piste__bouton {
+    width: min(14vw, 130px);
+  }
+
+  .entree__periph {
+    flex: 1 1 260px;
+  }
+
+  .metronome__tempo {
+    flex: 1 1 300px;
+  }
+}
+
+/* Masquer le pied sur les très petits écrans en paysage */
+@media (max-height: 500px) {
+  .pied { display: none; }
+}
