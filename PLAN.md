@@ -96,7 +96,9 @@ Le nom officiel **Loopywoo** apparaît dans le titre de page, l'en-tête, le REA
 
 ---
 
-## Étape 2 — Moteur audio : entrée, monitoring, vumètre ← en cours
+## Étape 2 — Moteur audio : entrée, monitoring, vumètre ✅
+
+Validée le 26/07/2026 avec le micro intégré (interface audio USB à confirmer lors d'une prochaine session — aucun impact code attendu).
 
 **Estimation : 3–4 h**
 
@@ -112,7 +114,7 @@ Le nom officiel **Loopywoo** apparaît dans le titre de page, l'en-tête, le REA
 
 ---
 
-## Étape 3 — Transport + enregistrement/lecture d'une seule boucle
+## Étape 3 — Transport + enregistrement/lecture d'une seule boucle ← en cours
 
 **Estimation : 5–7 h** — cœur technique du projet.
 
@@ -125,6 +127,8 @@ Le nom officiel **Loopywoo** apparaît dans le titre de page, l'en-tête, le REA
 | Anneau de progression | Position réelle interrogée auprès du transport |
 
 **Validation** : un riff de basse tourne en boucle sans clic audible au raccord ; stop/effacer OK ; en quantifié, la boucle fait exactement N mesures.
+
+**Avance prise sur l'étape 4** : `PisteBoucle` étant générique, les 4 pistes enregistrent et lisent déjà, calées sur la boucle maîtresse (rapport ×1). Restent pour l'étape 4 : overdub, undo, rapports ×½/×2 et arrêts quantifiés sur frontière. Estimation étape 4 ramenée à **4–6 h**.
 
 **Point de vigilance** : le raccord début/fin (micro-fondu de quelques ms aux extrémités).
 

@@ -1,12 +1,14 @@
 /* ═══════════════════════════════════════════════════════════════
-   Loopywoo — orchestration UI.
-   Étape 2 : entrée audio réelle (périphériques, monitoring, vumètre).
-   Les pistes restent en démonstration visuelle jusqu'à l'étape 3.
+   Loopywoo — orchestration UI ↔ moteur audio.
+   Étape 3 : transport, enregistrement et lecture des boucles.
+   Overdub, undo et rapports ×½/×2 : étape 4.
    ═══════════════════════════════════════════════════════════════ */
 
 import { MoteurAudio } from "./audio-engine.js";
+import { Transport } from "./transport.js";
+import { PisteBoucle } from "./looper.js";
 
-/* ── Libellés d'état ─────────────────────────────────────────── */
+const CIRCONFERENCE = 282.74; // 2π × r(45), voir style.css
 
 const LIBELLES_ETAT = {
   vide: "Vide",
@@ -16,115 +18,29 @@ const LIBELLES_ETAT = {
   stop: "Stop",
 };
 
-/* Cycle de démonstration au clic sur le gros bouton */
-const CYCLE_DEMO = {
-  vide: "rec",
-  rec: "lecture",
-  lecture: "overdub",
-  overdub: "lecture",
-  stop: "lecture",
-};
-
-const CIRCONFERENCE = 282.74; // 2π × r(45), voir style.css
-
-const pistes = Array.from(document.querySelectorAll(".piste"));
-let pisteSelectionnee = 1;
-
-function definirEtat(piste, etat) {
-  piste.dataset.etat = etat;
-  piste.querySelector(".piste__etat-libelle").textContent = LIBELLES_ETAT[etat];
-  if (etat === "vide") {
-    piste.querySelector(".piste__anneau-progression").style.strokeDashoffset = CIRCONFERENCE;
-  }
-}
-
-function selectionnerPiste(numero) {
-  pisteSelectionnee = numero;
-  pistes.forEach((piste) => {
-    piste.classList.toggle(
-      "piste--selectionnee",
-      Number(piste.dataset.piste) === numero
-    );
-  });
-}
-
-pistes.forEach((piste) => {
-  const numero = Number(piste.dataset.piste);
-
-  piste.addEventListener("click", () => selectionnerPiste(numero));
-
-  piste.querySelector(".piste__bouton").addEventListener("click", () => {
-    definirEtat(piste, CYCLE_DEMO[piste.dataset.etat]);
-  });
-
-  piste.querySelector(".piste__stop").addEventListener("click", (evt) => {
-    evt.stopPropagation();
-    selectionnerPiste(numero);
-    if (piste.dataset.etat !== "vide") definirEtat(piste, "stop");
-  });
-
-  piste.querySelector(".piste__effacer").addEventListener("click", (evt) => {
-    evt.stopPropagation();
-    selectionnerPiste(numero);
-    definirEtat(piste, "vide");
-  });
-
-  piste.querySelector(".piste__mute").addEventListener("click", (evt) => {
-    evt.stopPropagation();
-    const bouton = evt.currentTarget;
-    bouton.setAttribute(
-      "aria-pressed",
-      bouton.getAttribute("aria-pressed") === "true" ? "false" : "true"
-    );
-  });
-
-  // Sélecteur de longueur ×½ / ×1 / ×2 (exclusif)
-  piste.querySelectorAll(".piste__longueur .btn--choix").forEach((bouton) => {
-    bouton.addEventListener("click", () => {
-      piste
-        .querySelectorAll(".piste__longueur .btn--choix")
-        .forEach((b) => b.setAttribute("aria-checked", "false"));
-      bouton.setAttribute("aria-checked", "true");
-    });
-  });
-});
-
-/* ── Stop général ────────────────────────────────────────────── */
-
-document.getElementById("btn-stop-general").addEventListener("click", () => {
-  pistes.forEach((piste) => {
-    if (piste.dataset.etat !== "vide") definirEtat(piste, "stop");
-  });
-});
-
-/* ── Animation de démonstration de l'anneau de progression ───── */
-
-let progressionDemo = 0;
-
-function animerAnneaux(horodatage) {
-  progressionDemo = (horodatage % 4000) / 4000; // boucle fictive de 4 s
-  pistes.forEach((piste) => {
-    const etat = piste.dataset.etat;
-    if (etat === "rec" || etat === "overdub" || etat === "lecture") {
-      piste.querySelector(".piste__anneau-progression").style.strokeDashoffset =
-        CIRCONFERENCE * (1 - progressionDemo);
-    }
-  });
-  requestAnimationFrame(animerAnneaux);
-}
-requestAnimationFrame(animerAnneaux);
-
-/* ═══════════════════════════════════════════════════════════════
-   Entrée audio réelle (étape 2)
-   ═══════════════════════════════════════════════════════════════ */
-
 const moteur = new MoteurAudio();
+let transport = null;
+let boucles = []; // PisteBoucle[], créées à l'activation de l'audio
 
+/* ── Éléments d'interface ────────────────────────────────────── */
+
+const elementsPistes = Array.from(document.querySelectorAll(".piste"));
 const btnActiverAudio = document.getElementById("btn-activer-audio");
 const selectPeriph = document.getElementById("select-periph");
 const chkMonitoring = document.getElementById("chk-monitoring");
 const messageEntree = document.getElementById("entree-message");
 const niveauVumetre = document.getElementById("vumetre-niveau");
+const rangeTempo = document.getElementById("range-tempo");
+const sortieTempo = document.getElementById("sortie-tempo");
+const affichageTempo = document.getElementById("affichage-tempo");
+const affichageMesure = document.getElementById("affichage-mesure");
+const affichageLongueur = document.getElementById("affichage-longueur");
+const affichagePosition = document.getElementById("affichage-position");
+const numLatence = document.getElementById("num-latence");
+
+let pisteSelectionnee = 1;
+
+/* ── Messages ────────────────────────────────────────────────── */
 
 function afficherMessageEntree(texte, type = "info") {
   messageEntree.hidden = !texte;
@@ -151,6 +67,142 @@ function messagePourErreur(erreur) {
   );
 }
 
+/* ── Affichage des pistes ────────────────────────────────────── */
+
+function elementPiste(numero) {
+  return elementsPistes.find((el) => Number(el.dataset.piste) === numero);
+}
+
+function refletEtat(boucle) {
+  const element = elementPiste(boucle.numero);
+  element.dataset.etat = boucle.etat;
+  element.querySelector(".piste__etat-libelle").textContent =
+    LIBELLES_ETAT[boucle.etat];
+  if (boucle.etat === "vide") {
+    element.querySelector(".piste__anneau-progression").style.strokeDashoffset =
+      CIRCONFERENCE;
+  }
+}
+
+function selectionnerPiste(numero) {
+  pisteSelectionnee = numero;
+  elementsPistes.forEach((element) => {
+    element.classList.toggle(
+      "piste--selectionnee",
+      Number(element.dataset.piste) === numero
+    );
+  });
+}
+
+function exigerAudio() {
+  if (boucles.length > 0) return true;
+  afficherMessageEntree(
+    "Avant de boucler, active l'entrée audio ci-dessus. 🎸",
+    "erreur"
+  );
+  return false;
+}
+
+/** Une seule piste enregistre à la fois : on ferme celle en cours. */
+function libererEnregistreur(sauf) {
+  const enCours = boucles.find(
+    (boucle) => boucle.etat === "rec" && boucle !== sauf
+  );
+  if (enCours) enCours.terminerEnregistrement();
+}
+
+/* Quand tout est effacé, le projet repart d'une page blanche. */
+function reinitialiserSiVide() {
+  if (transport && boucles.every((boucle) => boucle.vide)) {
+    transport.reinitialiser();
+  }
+}
+
+elementsPistes.forEach((element) => {
+  const numero = Number(element.dataset.piste);
+
+  element.addEventListener("click", () => selectionnerPiste(numero));
+
+  element.querySelector(".piste__bouton").addEventListener("click", () => {
+    selectionnerPiste(numero);
+    if (!exigerAudio()) return;
+    const boucle = boucles[numero - 1];
+    libererEnregistreur(boucle);
+    boucle.basculer();
+  });
+
+  element.querySelector(".piste__stop").addEventListener("click", (evt) => {
+    evt.stopPropagation();
+    selectionnerPiste(numero);
+    if (!exigerAudio()) return;
+    boucles[numero - 1].arreter();
+  });
+
+  element.querySelector(".piste__effacer").addEventListener("click", (evt) => {
+    evt.stopPropagation();
+    selectionnerPiste(numero);
+    if (!exigerAudio()) return;
+    boucles[numero - 1].effacer();
+    reinitialiserSiVide();
+  });
+
+  element.querySelector(".piste__volume").addEventListener("input", (evt) => {
+    boucles[numero - 1]?.reglerVolume(Number(evt.currentTarget.value) / 100);
+  });
+
+  element.querySelector(".piste__mute").addEventListener("click", (evt) => {
+    evt.stopPropagation();
+    const bouton = evt.currentTarget;
+    const muet = bouton.getAttribute("aria-pressed") !== "true";
+    bouton.setAttribute("aria-pressed", String(muet));
+    boucles[numero - 1]?.reglerMuet(muet);
+  });
+
+  // Rapports ×½ / ×1 / ×2 : sélection visuelle seulement (étape 4)
+  element.querySelectorAll(".piste__longueur .btn--choix").forEach((bouton) => {
+    bouton.addEventListener("click", () => {
+      element
+        .querySelectorAll(".piste__longueur .btn--choix")
+        .forEach((b) => b.setAttribute("aria-checked", "false"));
+      bouton.setAttribute("aria-checked", "true");
+    });
+  });
+});
+
+document.getElementById("btn-stop-general").addEventListener("click", () => {
+  boucles.forEach((boucle) => boucle.arreter());
+});
+
+/* ── Boucle d'animation : anneaux, vumètre, position ─────────── */
+
+function rafraichirAffichage() {
+  const { crete } = moteur.mesurerNiveau();
+  niveauVumetre.style.width = `${Math.min(100, crete * 130)}%`;
+
+  boucles.forEach((boucle) => {
+    const anneau = elementPiste(boucle.numero).querySelector(
+      ".piste__anneau-progression"
+    );
+    anneau.style.strokeDashoffset = CIRCONFERENCE * (1 - boucle.progression());
+  });
+
+  if (transport?.demarre) {
+    const position = transport.positionCourante();
+    const temps = Math.floor(position / (60 / transport.tempo));
+    const mesure = Math.floor(temps / transport.signature) + 1;
+    affichagePosition.textContent = `${mesure}.${(temps % transport.signature) + 1}`;
+  } else {
+    affichagePosition.textContent = "—.—";
+  }
+
+  requestAnimationFrame(rafraichirAffichage);
+}
+requestAnimationFrame(rafraichirAffichage);
+
+/* ═══════════════════════════════════════════════════════════════
+   Entrée audio
+   ═══════════════════════════════════════════════════════════════ */
+
 async function remplirPeripheriques() {
   const peripheriques = await moteur.listerPeripheriquesEntree();
   const idActuel = moteur.idPeripheriqueActuel;
@@ -164,22 +216,44 @@ async function remplirPeripheriques() {
   });
 }
 
+function creerPistes() {
+  transport = new Transport(moteur.contexte);
+  synchroniserTransport();
+  boucles = [1, 2, 3, 4].map((numero) => {
+    const boucle = new PisteBoucle(numero, moteur, transport);
+    boucle.surChangementEtat = (source) => {
+      refletEtat(source);
+      // En mode libre, la boucle maîtresse donne le tempo (indicatif).
+      if (source.etat === "lecture" && transport.mode === "libre" && transport.demarre) {
+        const estimation = transport.estimerTempo(transport.dureeMaitresse);
+        transport.tempo = estimation;
+        appliquerTempo(estimation, false);
+      }
+    };
+    const curseur = elementPiste(numero).querySelector(".piste__volume");
+    boucle.reglerVolume(Number(curseur.value) / 100);
+    return boucle;
+  });
+}
+
 btnActiverAudio.addEventListener("click", async () => {
   btnActiverAudio.disabled = true;
   afficherMessageEntree("Ouverture de l'entrée audio…");
   try {
     await moteur.demarrerEntree();
+    await moteur.preparerEnregistreur();
   } catch (erreur) {
     afficherMessageEntree(messagePourErreur(erreur), "erreur");
     btnActiverAudio.disabled = false;
     return;
   }
+  creerPistes();
   await remplirPeripheriques();
   btnActiverAudio.hidden = true;
   selectPeriph.disabled = false;
   chkMonitoring.disabled = false;
   afficherMessageEntree(
-    "Entrée active. Joue une note : le vumètre doit bouger. 🎶",
+    "Prêt à boucler. Clique sur le gros bouton d'une piste pour lancer l'enregistrement. 🎶",
     "succes"
   );
 });
@@ -194,7 +268,6 @@ selectPeriph.addEventListener("change", async () => {
   }
 });
 
-/* Liste tenue à jour quand on branche/débranche du matériel */
 navigator.mediaDevices?.addEventListener("devicechange", () => {
   if (moteur.actif) remplirPeripheriques();
 });
@@ -208,28 +281,30 @@ chkMonitoring.addEventListener("change", () => {
   );
 });
 
-/* ── Vumètre réel ────────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════════════════
+   Réglages musicaux (transport)
+   ═══════════════════════════════════════════════════════════════ */
 
-function animerVumetre() {
-  const { crete } = moteur.mesurerNiveau();
-  niveauVumetre.style.width = `${Math.min(100, crete * 130)}%`;
-  requestAnimationFrame(animerVumetre);
+function synchroniserTransport() {
+  if (!transport) return;
+  transport.tempo = Number(rangeTempo.value);
+  transport.signature = Number(
+    document.querySelector('.metronome__signature [aria-checked="true"]')
+      .textContent.split("/")[0]
+  );
+  transport.mode = document.body.dataset.mode;
+  transport.longueurMesures = Number(
+    document.querySelector('[data-mesures][aria-checked="true"]').dataset.mesures
+  );
 }
-requestAnimationFrame(animerVumetre);
 
-/* ── Métronome (affichage seulement) ─────────────────────────── */
-
-const rangeTempo = document.getElementById("range-tempo");
-const sortieTempo = document.getElementById("sortie-tempo");
-const affichageTempo = document.getElementById("affichage-tempo");
-const affichageMesure = document.getElementById("affichage-mesure");
-const affichageLongueur = document.getElementById("affichage-longueur");
-
-function appliquerTempo(bpm) {
+function appliquerTempo(bpm, propager = true) {
+  rangeTempo.value = bpm;
   sortieTempo.textContent = bpm;
   affichageTempo.innerHTML = `${bpm} <small>BPM</small>`;
   // Cale les animations « battement » sur le tempo
   document.documentElement.style.setProperty("--duree-battement", `${60 / bpm}s`);
+  if (propager) synchroniserTransport();
 }
 
 rangeTempo.addEventListener("input", () => appliquerTempo(Number(rangeTempo.value)));
@@ -244,10 +319,9 @@ document
         .forEach((b) => b.setAttribute("aria-checked", "false"));
       bouton.setAttribute("aria-checked", "true");
       affichageMesure.textContent = bouton.textContent;
+      synchroniserTransport();
     });
   });
-
-/* ── Mode libre / quantifié ──────────────────────────────────── */
 
 document.querySelectorAll("[data-mode-choix]").forEach((bouton) => {
   bouton.addEventListener("click", () => {
@@ -256,10 +330,9 @@ document.querySelectorAll("[data-mode-choix]").forEach((bouton) => {
       .forEach((b) => b.setAttribute("aria-checked", "false"));
     bouton.setAttribute("aria-checked", "true");
     document.body.dataset.mode = bouton.dataset.modeChoix;
+    synchroniserTransport();
   });
 });
-
-/* ── Longueur de boucle en mesures (mode quantifié) ──────────── */
 
 document.querySelectorAll("[data-mesures]").forEach((bouton) => {
   bouton.addEventListener("click", () => {
@@ -268,10 +341,24 @@ document.querySelectorAll("[data-mesures]").forEach((bouton) => {
       .forEach((b) => b.setAttribute("aria-checked", "false"));
     bouton.setAttribute("aria-checked", "true");
     affichageLongueur.innerHTML = `${bouton.dataset.mesures} <small>mes.</small>`;
+    synchroniserTransport();
   });
 });
 
-/* ── Pads : flash visuel au clic et au clavier ───────────────── */
+numLatence.addEventListener("change", () => {
+  moteur.latenceMs = Number(numLatence.value) || 0;
+  localStorage.setItem("loopywoo-latence", String(moteur.latenceMs));
+});
+
+const latenceMemorisee = localStorage.getItem("loopywoo-latence");
+if (latenceMemorisee !== null) {
+  numLatence.value = latenceMemorisee;
+  moteur.latenceMs = Number(latenceMemorisee);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Pads (flash visuel — synthèse à l'étape 5)
+   ═══════════════════════════════════════════════════════════════ */
 
 const TOUCHES_PADS = {
   a: "kick",
@@ -304,23 +391,20 @@ document.addEventListener("keydown", (evt) => {
 
   const touche = evt.key.toLowerCase();
 
-  // 1–4 : sélection de piste
   if (["1", "2", "3", "4"].includes(touche)) {
     selectionnerPiste(Number(touche));
     return;
   }
 
-  // Espace : cycle d'état sur la piste sélectionnée
   if (touche === " ") {
     evt.preventDefault();
-    const piste = pistes.find(
-      (p) => Number(p.dataset.piste) === pisteSelectionnee
-    );
-    definirEtat(piste, CYCLE_DEMO[piste.dataset.etat]);
+    if (!exigerAudio()) return;
+    const boucle = boucles[pisteSelectionnee - 1];
+    libererEnregistreur(boucle);
+    boucle.basculer();
     return;
   }
 
-  // Pads
   const son = TOUCHES_PADS[touche];
   if (son) {
     const pad = document.querySelector(`.pad[data-son="${son}"]`);
@@ -328,7 +412,9 @@ document.addEventListener("keydown", (evt) => {
   }
 });
 
-/* ── Panneau paramètres ──────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════════════════
+   Panneau paramètres et thèmes
+   ═══════════════════════════════════════════════════════════════ */
 
 const panneauParametres = document.getElementById("panneau-parametres");
 const voile = document.getElementById("voile");
@@ -345,8 +431,6 @@ document
   .getElementById("btn-fermer-parametres")
   .addEventListener("click", () => ouvrirParametres(false));
 voile.addEventListener("click", () => ouvrirParametres(false));
-
-/* ── Thèmes (Funk/Soul par défaut, Rock) ─────────────────────── */
 
 const selectTheme = document.getElementById("select-theme");
 const CLE_THEME = "loopywoo-theme";

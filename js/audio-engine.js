@@ -13,6 +13,12 @@ export class MoteurAudio {
     this.analyseur = null;
     this.donneesAnalyse = null;
     this.gainMonitoring = null;
+
+    this.busSortie = null; // les pistes s'y branchent
+    this.puitsSilencieux = null; // maintient le worklet dans le graphe
+    this.noeudEnregistreur = null;
+    this.surBlocCapture = null; // consommateur courant de la capture
+    this.latenceMs = 0; // compensation, entrée instrument uniquement
   }
 
   get actif() {
@@ -26,6 +32,15 @@ export class MoteurAudio {
     }
     if (this.contexte.state === "suspended") {
       await this.contexte.resume();
+    }
+    if (!this.busSortie) {
+      this.busSortie = this.contexte.createGain();
+      this.busSortie.connect(this.contexte.destination);
+    }
+    if (!this.puitsSilencieux) {
+      this.puitsSilencieux = this.contexte.createGain();
+      this.puitsSilencieux.gain.value = 0;
+      this.puitsSilencieux.connect(this.contexte.destination);
     }
   }
 
@@ -65,6 +80,9 @@ export class MoteurAudio {
     this.sourceEntree = this.contexte.createMediaStreamSource(flux);
     this.sourceEntree.connect(this.analyseur);
     this.sourceEntree.connect(this.gainMonitoring);
+    if (this.noeudEnregistreur) {
+      this.sourceEntree.connect(this.noeudEnregistreur);
+    }
   }
 
   arreterEntree() {
@@ -95,6 +113,47 @@ export class MoteurAudio {
     const maintenant = this.contexte.currentTime;
     this.gainMonitoring.gain.cancelScheduledValues(maintenant);
     this.gainMonitoring.gain.setTargetAtTime(actif ? 1 : 0, maintenant, 0.015);
+  }
+
+  /* ── Capture pour les boucles ──────────────────────────────── */
+
+  /**
+   * Prépare le worklet d'enregistrement (une seule instance partagée :
+   * une seule piste enregistre à la fois).
+   */
+  async preparerEnregistreur() {
+    if (this.noeudEnregistreur) return;
+    await this.contexte.audioWorklet.addModule("worklets/recorder-worklet.js");
+
+    this.noeudEnregistreur = new AudioWorkletNode(this.contexte, "enregistreur", {
+      numberOfInputs: 1,
+      numberOfOutputs: 1,
+      outputChannelCount: [1],
+    });
+    // Sortie muette : garde le nœud dans le graphe de rendu
+    this.noeudEnregistreur.connect(this.puitsSilencieux);
+    if (this.sourceEntree) this.sourceEntree.connect(this.noeudEnregistreur);
+
+    this.noeudEnregistreur.port.onmessage = (evenement) => {
+      this.surBlocCapture?.(evenement.data);
+    };
+  }
+
+  /** @param {(bloc: Float32Array) => void} surBloc */
+  demarrerCapture(surBloc) {
+    this.surBlocCapture = surBloc;
+    this.noeudEnregistreur.port.postMessage("demarrer");
+    return this.contexte.currentTime;
+  }
+
+  arreterCapture() {
+    this.noeudEnregistreur?.port.postMessage("arreter");
+    this.surBlocCapture = null;
+  }
+
+  /** Compensation de latence exprimée en échantillons. */
+  get latenceEchantillons() {
+    return Math.max(0, Math.round((this.latenceMs / 1000) * this.contexte.sampleRate));
   }
 
   /** Niveau instantané de l'entrée : { rms, crete } entre 0 et ~1. */
