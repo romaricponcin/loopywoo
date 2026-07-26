@@ -1,10 +1,10 @@
 # Plan de développement — Loopywoo
 
-Looper audio web pour basse et percussions. Vanilla HTML/CSS/JS, Web Audio API + AudioWorklet, hébergé sur GitHub Pages (dépôt `loopywoo`). Cahier des charges complet : [prompt-claude-code-looper.md](prompt-claude-code-looper.md).
+Looper audio web pour basse et percussions. Vanilla HTML/CSS/JS, Web Audio API + AudioWorklet, hébergé sur GitHub Pages (dépôt `loopywoo`). Cahier des charges : [prompt-claude-code-looper.md](prompt-claude-code-looper.md). Revue superviseur intégrée : [prompt-revue-plan-loopywoo.md](prompt-revue-plan-loopywoo.md).
 
 **Méthode** : 7 étapes, chacune validée dans le navigateur avant de passer à la suivante. Un ou plusieurs commits atomiques par étape.
 
-**Estimation totale : 24 à 37 heures** de travail effectif.
+**Estimation totale : 28 à 41 heures** de travail effectif.
 
 ---
 
@@ -14,12 +14,13 @@ Looper audio web pour basse et percussions. Vanilla HTML/CSS/JS, Web Audio API +
 Loopywoo/
 ├── index.html              Interface (une seule page)
 ├── css/
-│   └── style.css           Thème sombre « pédale de loop », responsive
+│   └── style.css           Thèmes via variables CSS (data-theme), responsive
 ├── js/
 │   ├── main.js             Orchestration UI ↔ moteur audio
 │   ├── audio-engine.js     Contexte audio, entrée, monitoring, vumètre
-│   ├── looper.js           Pistes de boucle (enregistrement, overdub, sync)
-│   ├── metronome.js        Métronome (horloge Web Audio)
+│   ├── transport.js        Horloge unique du projet (source de vérité du temps)
+│   ├── looper.js           Pistes de boucle (client du transport)
+│   ├── metronome.js        Métronome (client du transport)
 │   ├── drums.js            Synthèse des sons de percussion
 │   └── export-wav.js       Mixage et encodage WAV
 ├── worklets/
@@ -29,99 +30,139 @@ Loopywoo/
 └── PLAN.md                 Ce fichier
 ```
 
-**Choix techniques clés** (imposés par le cahier des charges) :
+**Choix techniques clés** :
 - Aucun framework, aucun build : le dépôt est servi tel quel par GitHub Pages.
 - `AudioContext` créé/repris uniquement après un geste utilisateur (contrainte mobile), `latencyHint: "interactive"`.
-- Capture via **AudioWorklet**, fallback **ScriptProcessorNode** si indisponible.
-- Sons de percussion **synthétisés** (pas de fichiers à télécharger), code organisé pour brancher des samples WAV plus tard.
-- Compensation de latence d'enregistrement réglable (offset en ms) dans le panneau paramètres.
-- Aucune dépendance réseau à l'exécution.
+- Capture via **AudioWorklet** uniquement (supporté par tous les navigateurs actuels, Safari compris). Pas de fallback `ScriptProcessorNode` en v1 — sauf s'il tient en ~10 lignes, auquel cas il sera marqué « best effort, non testé ».
+- Sons de percussion **synthétisés** (pas de fichiers à télécharger), API `jouer(nom, temps)` remplaçable par des samples WAV plus tard.
+- **Pads enregistrés par événements, pas par capture audio** (voir « Capture des percussions » ci-dessous).
+- Compensation de latence d'enregistrement réglable (offset en ms) — appliquée à la **seule entrée instrument**.
+- Aucune dépendance réseau à l'exécution (polices système comprises).
+
+### Transport : l'horloge unique
+
+`js/transport.js`, introduit dès l'étape 3, est la **source de vérité unique du temps**, basée exclusivement sur `AudioContext.currentTime` (jamais `setTimeout`/`Date.now` pour le musical) :
+
+- origine temporelle commune du morceau ;
+- durée de la boucle maîtresse ;
+- tempo et signature courants ;
+- API minimale : `positionCourante()`, `prochaineFrontiere()`, `dureeMaitresse`.
+
+**Toutes les entités — pistes, métronome, pads, anneaux de progression SVG — interrogent le transport ; aucune ne maintient sa propre horloge.** `looper.js` (étape 3) et `metronome.js` (étape 5) sont conçus comme clients du transport dès leur première version, pour que l'étape 4 soit une généralisation et non une réécriture.
+
+### Deux modes de fonctionnement
+
+Sélectionnables dans l'interface (posés dans la maquette dès l'étape 1) :
+
+- **Mode libre** (métronome coupé) : la première boucle enregistrée définit librement la durée maîtresse ; le tempo implicite en découle et s'affiche à titre indicatif.
+- **Mode quantifié** (métronome actif) : l'utilisateur choisit le tempo, la signature **et la longueur de boucle en mesures (1, 2, 4 ou 8)** avant d'enregistrer. Décompte d'une mesure, puis l'enregistrement démarre et se ferme automatiquement sur les frontières de mesure. C'est le mode qui répond à la limitation « boucles trop courtes » des loopers existants.
+
+### Capture des percussions : par événements
+
+Router le bus percussion vers le worklet mélangerait deux signaux de latences différentes (la basse subit la latence d'entrée de l'interface, les pads non). Décision :
+
+- Quand une piste est en enregistrement/overdub, chaque frappe de pad est **journalisée** (son, timestamp transport).
+- Les frappes sont ensuite **rendues dans le buffer de la piste** aux timestamps exacts (`OfflineAudioContext` ou écriture directe des échantillons synthétisés).
+- Avantages : latence nulle sur les pads ; la compensation en ms ne concerne que l'entrée instrument.
+- Conséquence architecture : une piste contient un buffer audio (instrument) **et** une liste d'événements percussion rendus dans ce buffer ; l'undo d'overdub restaure buffer + journal.
+
+### Identité visuelle : Loopywoo, fun et thémable
+
+Le nom officiel **Loopywoo** apparaît dans le titre de page, l'en-tête, le README et les métadonnées. Esprit : ludique et chaleureux, lisibilité « pédale de loop » conservée (gros boutons d'état, code couleur), micro-animations (rebond des pads à la frappe, pulsation au tempo), transitions douces, un soupçon d'humour dans les micro-textes français.
+
+**Architecture de thèmes** (posée dès l'étape 1) :
+- Tout le style passe par des **variables CSS** (couleurs, rayons, ombres, police, reliefs) définies sur `body[data-theme="…"]`. **Aucune couleur en dur dans les règles.**
+- Sélecteur de thème dans le panneau paramètres, choix persisté en `localStorage`.
+- **v1 : deux thèmes** — **Funk/Soul** (défaut : chaud et vintage, orange/crème/brun, boutons bombés années 70, police arrondie) et **Rock** (sombre et contrasté, noir/rouge, métal brossé, typographie anguleuse).
+- Contrainte : changements purement cosmétiques — aucune logique conditionnelle par thème dans le JS, disposition identique, états rec/overdub/lecture immédiatement lisibles dans tous les thèmes.
 
 ---
 
-## Étape 1 — Squelette HTML/CSS ✅ (fait, en attente de validation)
+## Étape 1 — Squelette HTML/CSS (révisée)
 
-**Estimation : 2–3 h**
+**Estimation : 4–6 h** (2–3 h faites + 2–3 h de révision)
 
 - [x] `git init`, structure de dossiers, `.gitignore`
 - [x] `index.html` : entrée audio, transport, 4 pistes, métronome, 8 pads, export, volet paramètres — textes en français
-- [x] `style.css` : thème sombre, gros boutons ronds, anneau de progression SVG, code couleur d'état (gris/rouge/orange/vert), responsive mobile sans scroll horizontal
-- [x] `main.js` : interactions visuelles de démonstration (cycle d'états, sélection 1–4, espace, pads A/Z/E/R/Q/S/D/F, volet paramètres)
-- [ ] **Validation utilisateur du design** ← on est ici
+- [x] `style.css` : gros boutons ronds, anneau de progression SVG, code couleur d'état, responsive mobile sans scroll horizontal
+- [x] `main.js` : interactions visuelles de démonstration
+- [ ] **Révision** : sélecteur de mode libre/quantifié + longueur en mesures (1/2/4/8, visible en quantifié seulement) + affichage tempo/mesures dans le transport
+- [ ] **Révision** : système de thèmes par variables CSS (`data-theme`), thèmes Funk/Soul (défaut) et Rock, sélecteur dans les paramètres persisté en `localStorage`
+- [ ] **Révision** : micro-animations (rebond des pads, pulsation au tempo, transitions douces) avec respect de `prefers-reduced-motion`
+- [ ] **Validation utilisateur de la maquette révisée** ← on est ici
 
-**Critère de sortie** : le design est validé sur desktop et en mode mobile des DevTools (375 px, aucun scroll horizontal).
+**Critère de sortie** : design validé sur desktop et mobile (375 px, aucun scroll horizontal), bascule des deux thèmes fonctionnelle, états lisibles dans les deux.
 
 ---
 
 ## Étape 2 — Moteur audio : entrée, monitoring, vumètre
 
-**Estimation : 3–5 h**
+**Estimation : 3–4 h**
 
 | Tâche | Détail |
 |-------|--------|
 | `audio-engine.js` | Création de l'`AudioContext` au premier geste utilisateur (`latencyHint: "interactive"`), reprise (`resume`) sur mobile |
-| Permissions micro | `getUserMedia` avec `echoCancellation/noiseSuppression/autoGainControl: false` (signal brut pour la basse) ; message clair si permission refusée |
-| Sélection du périphérique | `enumerateDevices` pour remplir le `<select>`, re-capture au changement, mise à jour de la liste sur `devicechange` |
-| Vumètre réel | `AnalyserNode` → niveau RMS/crête affiché dans la barre existante (remplace l'animation factice) |
+| Permissions micro | `getUserMedia` avec `echoCancellation/noiseSuppression/autoGainControl: false` (signal brut pour la basse) ; message clair (et un brin d'humour) si permission refusée |
+| Sélection du périphérique | `enumerateDevices` pour remplir le `<select>`, re-capture au changement, mise à jour sur `devicechange` |
+| Vumètre réel | `AnalyserNode` → niveau RMS/crête dans la barre existante |
 | Monitoring | Routage entrée → sortie activable (gain 0/1), avertissement larsen si haut-parleurs |
 
-**Fichiers** : `js/audio-engine.js` (nouveau), `js/main.js` (branchement UI).
-
-**Validation** : brancher la basse via l'interface USB, choisir le périphérique, voir le vumètre bouger, activer le monitoring et s'entendre. Tester le refus de permission (message d'erreur propre).
+**Validation** : basse branchée via l'interface USB, vumètre vivant, monitoring audible, refus de permission géré proprement.
 
 ---
 
-## Étape 3 — Enregistrement/lecture d'une seule boucle
+## Étape 3 — Transport + enregistrement/lecture d'une seule boucle
 
-**Estimation : 4–6 h** — cœur technique du projet.
+**Estimation : 5–7 h** — cœur technique du projet.
 
 | Tâche | Détail |
 |-------|--------|
+| `js/transport.js` | Horloge unique (voir section dédiée) : origine commune, durée maîtresse, tempo/signature, `positionCourante()`, `prochaineFrontiere()` |
 | `worklets/recorder-worklet.js` | `AudioWorkletProcessor` qui transmet les blocs d'échantillons au thread principal (transfert de `Float32Array`) |
-| Fallback | Même capture via `ScriptProcessorNode` si `audioWorklet` absent (vieux Safari) |
-| `js/looper.js` | Classe `PisteBoucle` : états vide → rec → lecture ; assemblage des blocs en `AudioBuffer` ; lecture bouclée via `AudioBufferSourceNode` (`loop: true`) |
-| Anneau de progression | Position réelle dans la boucle (`context.currentTime` modulo durée) branchée sur l'anneau SVG |
-| UI | Le gros bouton de la piste 1 pilote le vrai moteur (fin du cycle factice) |
+| `js/looper.js` | Classe `PisteBoucle` **cliente du transport** : états vide → rec → lecture ; assemblage en `AudioBuffer` ; lecture bouclée (`AudioBufferSourceNode`, `loop: true`) calée sur le transport |
+| Modes | Mode libre : fin d'enregistrement = durée maîtresse. Mode quantifié : durée = longueur choisie en mesures, démarrage/fermeture sur frontières |
+| Anneau de progression | Position réelle interrogée auprès du transport |
 
-**Validation** : enregistrer un riff de basse sur la piste 1, il tourne en boucle sans clic audible au point de bouclage ; stop/effacer fonctionnent.
+**Validation** : un riff de basse tourne en boucle sans clic audible au raccord ; stop/effacer OK ; en quantifié, la boucle fait exactement N mesures.
 
-**Point de vigilance** : le raccord début/fin de boucle (éviter les clics : micro-fondu de quelques ms aux extrémités).
+**Point de vigilance** : le raccord début/fin (micro-fondu de quelques ms aux extrémités).
 
 ---
 
 ## Étape 4 — 4 pistes, overdub, undo, synchronisation
 
-**Estimation : 5–8 h** — étape la plus lourde.
+**Estimation : 5–8 h**
 
 | Tâche | Détail |
 |-------|--------|
 | Généralisation | Les 4 pistes instancient `PisteBoucle` ; volume et mute par piste (`GainNode`) |
-| Boucle maîtresse | La première boucle enregistrée fixe la durée de référence ; les suivantes sont contraintes à ×½ / ×1 / ×2 de cette durée |
-| Synchronisation | Démarrage/arrêt d'enregistrement quantifiés sur la frontière de la boucle maîtresse ; toutes les lectures partagent la même origine temporelle |
+| Boucle maîtresse | Première boucle = durée de référence (transport) ; les suivantes contraintes à ×½ / ×1 / ×2 |
+| Synchronisation | Démarrages/arrêts quantifiés via `prochaineFrontiere()` ; toutes les lectures partagent l'origine du transport |
 | Overdub | Mixage du nouveau passage sur le buffer existant (addition des échantillons) |
-| Undo | Sauvegarde du buffer avant chaque overdub, restauration au clic sur ↶ (1 niveau) |
-| Compensation de latence | Décalage des échantillons enregistrés de l'offset réglé en ms (paramètres) |
-| Stop général | Arrêt de toutes les pistes en fin de mesure ou immédiat |
+| Undo | Sauvegarde buffer **+ journal percussion** avant chaque overdub, restauration au ↶ (1 niveau) |
+| Compensation de latence | Décalage des échantillons **instrument** de l'offset réglé en ms |
+| Stop général | Arrêt de toutes les pistes (fin de mesure ou immédiat) |
 
-**Validation** : basse sur piste 1, ligne complémentaire en ×2 sur piste 2, overdub sur piste 1, undo, mute/volume — tout reste calé après plusieurs minutes.
+**Validation** : basse piste 1, ligne en ×2 piste 2, overdub piste 1, undo, mute/volume — tout reste calé après plusieurs minutes.
 
-**Point de vigilance** : la dérive temporelle — utiliser l'horloge de l'`AudioContext` (jamais `setTimeout`) pour tous les calages.
+**Point de vigilance** : dérive temporelle — tous les calages passent par le transport, jamais `setTimeout`.
 
 ---
 
 ## Étape 5 — Métronome et pads de percussion
 
-**Estimation : 4–6 h**
+**Estimation : 5–7 h**
 
 | Tâche | Détail |
 |-------|--------|
-| `js/metronome.js` | Horloge par anticipation (lookahead ~25 ms, planification `context.currentTime`) ; tempo 40–240 BPM ; signatures 4/4 et 3/4 ; clic accentué sur le premier temps |
-| Décompte | Option : 1 mesure de décompte avant le premier enregistrement |
-| `js/drums.js` | 8 sons synthétisés : kick (sinus + chute de fréquence), snare (bruit + tonale), hi-hats fermé/ouvert (bruit filtré haut, enveloppes courtes/longues), clap (rafale de bruit), shaker (bruit passe-haut bref), tom (sinus médium), cowbell (2 ondes carrées ~540/800 Hz) |
-| API son | Interface `jouer(nom, temps)` unique — remplaçable plus tard par des lecteurs de samples WAV dans `samples/` sans toucher au reste |
-| Intégration | Pads cliquables/tactiles + touches A/Z/E/R/Q/S/D/F ; le bus percussion est routé vers l'enregistreur → les pads s'enregistrent dans les boucles comme la basse |
+| `js/metronome.js` | **Client du transport** : horloge par anticipation (lookahead ~25 ms), tempo 40–240 BPM, signatures 4/4 et 3/4, clic accentué sur le premier temps |
+| Décompte | 1 mesure de décompte avant le premier enregistrement (mode quantifié, option) |
+| `js/drums.js` | 8 sons synthétisés : kick (sinus + chute de fréquence), snare (bruit + tonale), hi-hats fermé/ouvert (bruit filtré, enveloppes courte/longue), clap (rafale de bruit), shaker (bruit passe-haut bref), tom (sinus médium), cowbell (2 ondes carrées ~540/800 Hz) |
+| API son | `jouer(nom, temps)` unique — remplaçable par des lecteurs de samples WAV dans `samples/` sans toucher au reste |
+| Enregistrement des pads | **Par événements** : frappes journalisées (son + timestamp transport) pendant rec/overdub, puis rendues dans le buffer de la piste aux timestamps exacts (`OfflineAudioContext` ou écriture directe) — latence nulle |
+| Intégration | Pads cliquables/tactiles + touches A/Z/E/R/Q/S/D/F, rebond visuel à la frappe |
 
-**Validation** : métronome stable à l'oreille sur 2 minutes ; chaque pad sonne correctement ; enregistrer un groove de pads dans une piste par-dessus la basse.
+**Validation** : métronome stable à l'oreille sur 2 minutes ; chaque pad sonne juste ; un groove de pads enregistré dans une piste tombe exactement sur la grille.
 
 ---
 
@@ -131,11 +172,11 @@ Loopywoo/
 
 | Tâche | Détail |
 |-------|--------|
-| `js/export-wav.js` | `OfflineAudioContext` : rendu du mix des pistes actives (volumes/mutes respectés) sur la durée de la boucle maîtresse → encodage WAV 16 bits → téléchargement (`Blob` + lien) |
-| Raccourcis | Espace = rec/overdub/lecture sur la piste sélectionnée ; 1–4 = sélection de piste (déjà esquissés à l'étape 1, branchés sur le vrai moteur) |
-| Panneau paramètres | Compensation de latence opérationnelle et persistée (`localStorage`) ; volume du métronome ; volume général |
+| `js/export-wav.js` | `OfflineAudioContext` : rendu du mix des pistes actives (volumes/mutes respectés) sur la durée de la **piste la plus longue** ; les pistes plus courtes y sont répétées autant de fois que nécessaire → encodage WAV 16 bits → téléchargement (`Blob` + lien) |
+| Raccourcis | Espace = rec/overdub/lecture sur la piste sélectionnée ; 1–4 = sélection (branchés sur le vrai moteur) |
+| Panneau paramètres | Compensation de latence opérationnelle et persistée (`localStorage`) ; volume du métronome ; volume général ; sélecteur de thème (déjà posé à l'étape 1) |
 
-**Validation** : exporter un mix de 2–3 pistes, l'ouvrir dans un lecteur audio, vérifier durée et contenu.
+**Validation** : exporter un mix avec une piste ×2 → le fichier dure la longueur de la piste ×2 et les pistes courtes y tournent deux fois.
 
 ---
 
@@ -143,15 +184,17 @@ Loopywoo/
 
 **Estimation : 3–5 h**
 
+**Cadrage mobile (révisé)** — cible réaliste : **enregistrement instrument sur desktop ; lecture, mixage et pads sur mobile**. L'enregistrement de basse sur navigateur mobile reste possible mais documenté comme non garanti (latence).
+
 | Tâche | Détail |
 |-------|--------|
-| Tests desktop | Chrome, Firefox, Edge (Windows) |
-| Tests mobile | Chrome Android et Safari iOS : déblocage du contexte audio au premier tap, `playsinline`, comportement en veille/changement d'onglet |
+| Tests desktop | Chrome, Firefox, Edge (Windows) — parcours complet basse + pads + export |
+| Tests mobile | Chrome Android et Safari iOS : déblocage du contexte audio au premier tap, lecture/mixage/pads ; comportement en veille/changement d'onglet |
 | Ergonomie tactile | Tailles de cibles, retours visuels, éventuel `navigator.vibrate` sur les pads (Android) |
-| README.md | Description, mode d'emploi, matériel conseillé (interface audio USB), limitations connues sur mobile — en français |
+| README.md | Description, mode d'emploi, matériel conseillé (interface audio USB), cadrage desktop/mobile ci-dessus, limitations connues — en français, ton Loopywoo |
 | Déploiement | `gh repo create loopywoo` (**avec confirmation préalable**), push `main`, activation GitHub Pages (branche `main`, racine), test de l'URL publique en HTTPS (requis pour `getUserMedia`) |
 
-**Validation finale** : session complète de loop (basse + pads + export) sur desktop **et** sur téléphone depuis l'URL GitHub Pages.
+**Validation finale** : session complète sur desktop ; lecture + pads sur téléphone depuis l'URL GitHub Pages.
 
 ---
 
@@ -159,19 +202,25 @@ Loopywoo/
 
 | # | Étape | Estimation | Risque principal |
 |---|-------|-----------|------------------|
-| 1 | Squelette HTML/CSS | 2–3 h ✅ | — |
-| 2 | Entrée, monitoring, vumètre | 3–5 h | Périphériques/permissions selon navigateur |
-| 3 | Boucle unique | 4–6 h | Clic au point de bouclage, latence |
+| 1 | Squelette HTML/CSS (révisée : modes, thèmes, animations) | 4–6 h (2–3 h faites) | — |
+| 2 | Entrée, monitoring, vumètre | 3–4 h | Périphériques/permissions selon navigateur |
+| 3 | Transport + boucle unique | 5–7 h | Clic au raccord, latence |
 | 4 | 4 pistes, overdub, undo, sync | 5–8 h | Dérive temporelle, calage des overdubs |
-| 5 | Métronome + pads | 4–6 h | Qualité des sons synthétisés |
+| 5 | Métronome + pads (rendu par événements) | 5–7 h | Qualité des sons synthétisés, rendu offline |
 | 6 | Export WAV + raccourcis + paramètres | 3–4 h | — |
 | 7 | Mobile + déploiement | 3–5 h | Safari iOS (Web Audio capricieux) |
-| | **Total** | **24–37 h** | |
+| | **Total** | **28–41 h** | |
 
 **Rythme conseillé** : une étape par session de travail → 5 à 7 sessions.
 
 ## Risques transverses
 
-- **Latence de bout en bout** : dépend de l'interface USB et de l'OS ; la compensation réglable (étape 4/6) est le filet de sécurité.
-- **Safari iOS** : restrictions Web Audio (contexte suspendu, sortie mono parfois) ; prévoir du temps de test réel à l'étape 7.
+- **Latence de bout en bout** : dépend de l'interface USB et de l'OS ; la compensation réglable (entrée instrument uniquement) est le filet de sécurité.
+- **Safari iOS** : restrictions Web Audio (contexte suspendu, sortie mono parfois) ; temps de test réel prévu à l'étape 7.
 - **Port 8000 réservé sur la machine de dev** : utiliser `python -m http.server 8080` pour les tests locaux.
+
+## Après v1 (hors périmètre)
+
+- **v1.1 — Auto-calibrage de latence** : émettre un clic en sortie, le capter en entrée, mesurer l'écart, proposer automatiquement l'offset de compensation.
+- **v1.1 — Thèmes supplémentaires** : Jazz (bleu nuit/laiton, feutré), Électro (néons sur fond sombre, ambiance grille), Reggae/Dub (vert/jaune/rouge, détendu). Le système de variables CSS de l'étape 1 doit les rendre possibles **sans toucher au HTML ni au JS** (vérifié lors de la revue de l'étape 1).
+- **Remplacement des sons synthétisés par des samples WAV** dans `samples/` (l'API `jouer(nom, temps)` est prévue pour).
