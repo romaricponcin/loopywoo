@@ -7,11 +7,11 @@
   <title>Loopywoo — Looper basse &amp; percussions</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body data-theme="funk" data-mode="quantifie">
 
   <header class="entete">
     <h1 class="entete__titre">Loopywoo</h1>
-    <p class="entete__soustitre">Looper basse &amp; percussions</p>
+    <p class="entete__soustitre">Boucle, superpose, groove.</p>
     <button type="button" class="btn btn--icone" id="btn-parametres" aria-label="Paramètres">⚙</button>
   </header>
 
@@ -38,9 +38,15 @@
 
     <!-- ══ Transport global ══ -->
     <section class="transport" aria-label="Transport">
+      <div class="transport__mode" role="radiogroup" aria-label="Mode de fonctionnement">
+        <button type="button" class="btn btn--choix" data-mode-choix="libre" aria-checked="false">Libre</button>
+        <button type="button" class="btn btn--choix" data-mode-choix="quantifie" aria-checked="true">Quantifié</button>
+      </div>
       <div class="transport__infos">
+        <span class="transport__battement" id="battement" aria-hidden="true"></span>
         <span class="transport__tempo" id="affichage-tempo">120 <small>BPM</small></span>
         <span class="transport__mesure" id="affichage-mesure">4/4</span>
+        <span class="transport__longueur solo-quantifie" id="affichage-longueur">4 <small>mes.</small></span>
         <span class="transport__position" id="affichage-position">—.—</span>
       </div>
       <button type="button" class="btn btn--stop-general" id="btn-stop-general">■ Tout arrêter</button>
@@ -181,11 +187,22 @@
           <button type="button" class="btn btn--choix" aria-checked="true">4/4</button>
           <button type="button" class="btn btn--choix" aria-checked="false">3/4</button>
         </div>
-        <label class="interrupteur">
+        <div class="metronome__longueur solo-quantifie">
+          <span class="metronome__longueur-libelle">Longueur de boucle</span>
+          <div role="radiogroup" aria-label="Longueur de boucle en mesures">
+            <button type="button" class="btn btn--choix" data-mesures="1" aria-checked="false">1</button>
+            <button type="button" class="btn btn--choix" data-mesures="2" aria-checked="false">2</button>
+            <button type="button" class="btn btn--choix" data-mesures="4" aria-checked="true">4</button>
+            <button type="button" class="btn btn--choix" data-mesures="8" aria-checked="false">8</button>
+          </div>
+          <span class="metronome__longueur-unite">mesures</span>
+        </div>
+        <label class="interrupteur solo-quantifie">
           <input type="checkbox" id="chk-decompte" checked>
           <span class="interrupteur__glissiere" aria-hidden="true"></span>
           <span class="interrupteur__libelle">Décompte 1 mesure</span>
         </label>
+        <p class="metronome__note solo-libre">Mode libre : la première boucle donne le tempo. Joue, on s'occupe du reste.</p>
       </div>
     </section>
 
@@ -206,7 +223,7 @@
 
     <!-- ══ Export ══ -->
     <section class="export">
-      <button type="button" class="btn btn--export" id="btn-export" disabled>⬇ Exporter le mix (WAV)</button>
+      <button type="button" class="btn btn--export" id="btn-export" disabled title="Enregistre d'abord un groove, on exporte après !">⬇ Exporter le mix (WAV)</button>
     </section>
 
   </main>
@@ -220,15 +237,23 @@
     </header>
     <div class="parametres__contenu">
       <div class="parametres__champ">
+        <label for="select-theme">Thème</label>
+        <select id="select-theme">
+          <option value="funk" selected>Funk / Soul</option>
+          <option value="rock">Rock</option>
+        </select>
+        <p class="parametres__aide">Change l'ambiance, pas le groove : la disposition reste identique.</p>
+      </div>
+      <div class="parametres__champ">
         <label for="num-latence">Compensation de latence (ms)</label>
         <input type="number" id="num-latence" min="-200" max="200" step="1" value="0">
-        <p class="parametres__aide">Décale les overdubs pour compenser la latence d'enregistrement de votre interface audio.</p>
+        <p class="parametres__aide">Décale les overdubs pour compenser la latence d'enregistrement de votre interface audio (entrée instrument uniquement — les pads, eux, sont toujours à l'heure).</p>
       </div>
     </div>
   </aside>
 
   <footer class="pied">
-    <p>Espace = rec/lecture sur la piste sélectionnée · Touches 1–4 = choisir la piste</p>
+    <p>Espace = groove sur la piste sélectionnée · Touches 1–4 = choisir sa piste · A/Z/E/R/Q/S/D/F = percussions</p>
   </footer>
 
   <script src="js/main.js"></script>

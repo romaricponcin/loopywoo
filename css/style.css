@@ -1,34 +1,89 @@
 /* ═══════════════════════════════════════════════════════════════
-   Loopywoo — thème sombre « pédale de loop »
-   États piste : vide (gris) · rec (rouge) · overdub (orange) · lecture (vert)
+   Loopywoo — styles et thèmes
+   Tout le style passe par des variables CSS définies par thème
+   sur body[data-theme="…"]. Aucune couleur en dur dans les règles.
+   États piste : vide · rec (rouge) · overdub (orange) · lecture (vert)
    ═══════════════════════════════════════════════════════════════ */
 
-:root {
-  /* Fonds */
-  --fond: #111318;
-  --fond-panneau: #1a1d24;
-  --fond-relief: #232732;
-  --bordure: #2e3340;
+/* ── Thème Funk/Soul (défaut) : chaud et vintage ─────────────── */
 
-  /* Textes */
-  --texte: #e8eaf0;
-  --texte-secondaire: #8b91a0;
+body[data-theme="funk"] {
+  color-scheme: light;
 
-  /* Couleurs d'état */
-  --vide: #5a5f6a;
-  --rec: #ff3b30;
+  --police: "Segoe UI", ui-rounded, "Hiragino Maru Gothic ProN", Quicksand, system-ui, sans-serif;
+  --casse-titre: none;
+  --espacement-titre: 0.02em;
+
+  --fond: #f6ecd8;
+  --fond-panneau: #fdf6e7;
+  --fond-relief: #efdfc0;
+  --bordure: #d8c299;
+
+  --texte: #3a2a18;
+  --texte-secondaire: #93765a;
+  --texte-inverse: #fff8ec;
+
+  --accent: #e8712d;
+  --danger: #cf3f2e;
+
+  --vide: #a08a68;
+  --rec: #d62f22;
+  --overdub: #e9930c;
+  --lecture: #2f9e4f;
+
+  --rayon: 18px;
+  --rayon-bouton: 14px;
+
+  /* Boutons bombés années 70 : dégradé + reflet en haut */
+  --relief-bouton: linear-gradient(180deg, #fffdf3, #eeddba);
+  --ombre-bouton: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 2px 3px rgba(90, 60, 20, 0.18);
+  --relief-pastille: radial-gradient(circle at 35% 30%, #fffaf0, #ead7b2 72%);
+  --relief-pad: linear-gradient(180deg, #fffdf3, #efdfc0);
+  --ombre-panneau: 0 2px 8px rgba(90, 60, 20, 0.1);
+}
+
+/* ── Thème Rock : sombre, noir/rouge, métal brossé ───────────── */
+
+body[data-theme="rock"] {
+  color-scheme: dark;
+
+  --police: Bahnschrift, "Arial Narrow", "Segoe UI", system-ui, sans-serif;
+  --casse-titre: uppercase;
+  --espacement-titre: 0.12em;
+
+  --fond: #0e0e11;
+  --fond-panneau: #17171c;
+  --fond-relief: #232329;
+  --bordure: #34343d;
+
+  --texte: #ecebee;
+  --texte-secondaire: #8f8e99;
+  --texte-inverse: #16060a;
+
+  --accent: #e63946;
+  --danger: #ff453a;
+
+  --vide: #5c5c66;
+  --rec: #ff2e2e;
   --overdub: #ff9500;
   --lecture: #30d158;
 
-  /* Accents */
-  --accent: #4ea1ff;
-  --danger: #ff453a;
+  --rayon: 8px;
+  --rayon-bouton: 5px;
 
-  /* Dimensions */
-  --rayon: 12px;
+  /* Métal brossé : fines stries verticales */
+  --relief-bouton: repeating-linear-gradient(90deg, #26262d 0 2px, #202026 2px 4px);
+  --ombre-bouton: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 4px rgba(0, 0, 0, 0.5);
+  --relief-pastille: radial-gradient(circle at 35% 30%, #2b2b33, #17171c 72%);
+  --relief-pad: repeating-linear-gradient(90deg, #26262d 0 2px, #1d1d23 2px 4px);
+  --ombre-panneau: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+/* ── Base ────────────────────────────────────────────────────── */
+
+:root {
   --cible-tactile: 44px;
-
-  color-scheme: dark;
+  --duree-battement: 0.5s; /* recalculée en JS : 60 / BPM */
 }
 
 * { box-sizing: border-box; }
@@ -41,11 +96,22 @@ html, body {
 body {
   background: var(--fond);
   color: var(--texte);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--police);
   min-height: 100dvh;
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
+  transition: background 350ms, color 350ms;
 }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ── Visibilité selon le mode (libre / quantifié) ────────────── */
+
+body[data-mode="libre"] .solo-quantifie { display: none !important; }
+body[data-mode="quantifie"] .solo-libre { display: none !important; }
 
 /* ── En-tête ─────────────────────────────────────────────────── */
 
@@ -61,9 +127,10 @@ body {
 .entete__titre {
   grid-area: titre;
   margin: 0;
-  font-size: 1.4rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 1.5rem;
+  letter-spacing: var(--espacement-titre);
+  text-transform: var(--casse-titre);
+  color: var(--accent);
 }
 
 .entete__soustitre {
@@ -88,7 +155,9 @@ body {
   background: var(--fond-panneau);
   border: 1px solid var(--bordure);
   border-radius: var(--rayon);
+  box-shadow: var(--ombre-panneau);
   padding: 0.75rem;
+  transition: background 350ms, border-color 350ms;
 }
 
 .panneau__titre {
@@ -105,14 +174,16 @@ body {
 .btn {
   font: inherit;
   color: var(--texte);
-  background: var(--fond-relief);
+  background: var(--relief-bouton);
   border: 1px solid var(--bordure);
-  border-radius: 8px;
+  border-radius: var(--rayon-bouton);
+  box-shadow: var(--ombre-bouton);
   min-height: var(--cible-tactile);
   min-width: var(--cible-tactile);
   padding: 0.4rem 0.7rem;
   cursor: pointer;
   touch-action: manipulation;
+  transition: background 350ms, border-color 350ms, color 350ms, transform 100ms;
 }
 
 .btn:active { transform: scale(0.96); }
@@ -125,8 +196,6 @@ body {
 }
 
 .btn--petit {
-  min-height: var(--cible-tactile);
-  min-width: var(--cible-tactile);
   font-size: 1rem;
   padding: 0.25rem;
 }
@@ -141,7 +210,7 @@ body {
 .btn--choix[aria-checked="true"] {
   background: var(--accent);
   border-color: var(--accent);
-  color: #06131f;
+  color: var(--texte-inverse);
   font-weight: 700;
 }
 
@@ -150,6 +219,7 @@ body {
   color: var(--danger);
   border-color: var(--danger);
   background: transparent;
+  box-shadow: none;
 }
 
 .btn--export {
@@ -178,7 +248,7 @@ body {
   color: var(--texte);
   background: var(--fond-relief);
   border: 1px solid var(--bordure);
-  border-radius: 8px;
+  border-radius: var(--rayon-bouton);
   min-height: var(--cible-tactile);
   padding: 0.4rem 0.6rem;
 }
@@ -223,7 +293,7 @@ body {
   border-radius: 12px;
   position: relative;
   flex-shrink: 0;
-  transition: background 150ms;
+  transition: background 150ms, border-color 150ms;
 }
 
 .interrupteur__glissiere::after {
@@ -245,7 +315,7 @@ body {
 
 .interrupteur input:checked + .interrupteur__glissiere::after {
   transform: translateX(20px);
-  background: #fff;
+  background: var(--texte-inverse);
 }
 
 .interrupteur__libelle {
@@ -256,20 +326,36 @@ body {
 
 .transport {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.5rem 0.75rem;
   background: var(--fond-panneau);
   border: 1px solid var(--bordure);
   border-radius: var(--rayon);
+  box-shadow: var(--ombre-panneau);
   padding: 0.5rem 0.75rem;
+  transition: background 350ms, border-color 350ms;
+}
+
+.transport__mode {
+  display: flex;
+  gap: 0.3rem;
 }
 
 .transport__infos {
   display: flex;
-  align-items: baseline;
-  gap: 0.9rem;
+  align-items: center;
+  gap: 0.7rem;
   font-variant-numeric: tabular-nums;
+}
+
+.transport__battement {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: battement var(--duree-battement) ease-out infinite;
 }
 
 .transport__tempo {
@@ -277,16 +363,23 @@ body {
   font-weight: 700;
 }
 
-.transport__tempo small {
+.transport__tempo small,
+.transport__longueur small {
   font-size: 0.7rem;
   color: var(--texte-secondaire);
   font-weight: 400;
 }
 
 .transport__mesure,
+.transport__longueur,
 .transport__position {
   color: var(--texte-secondaire);
   font-size: 0.95rem;
+}
+
+.transport__longueur {
+  color: var(--texte);
+  font-weight: 600;
 }
 
 /* ── Pistes ──────────────────────────────────────────────────── */
@@ -301,16 +394,19 @@ body {
   background: var(--fond-panneau);
   border: 1px solid var(--bordure);
   border-radius: var(--rayon);
+  box-shadow: var(--ombre-panneau);
   padding: 0.6rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.5rem;
+  transition: background 350ms, border-color 350ms, box-shadow 350ms;
 }
 
 .piste--selectionnee {
   border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent), 0 0 14px rgba(78, 161, 255, 0.25);
+  box-shadow: 0 0 0 1px var(--accent),
+    0 0 14px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 .piste__entete {
@@ -336,7 +432,7 @@ body {
 .piste--selectionnee .piste__numero {
   background: var(--accent);
   border-color: var(--accent);
-  color: #06131f;
+  color: var(--texte-inverse);
 }
 
 .piste__etat-libelle {
@@ -393,8 +489,9 @@ body {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, var(--fond-relief), var(--fond-panneau) 70%);
+  background: var(--relief-pastille);
   border: 2px solid var(--vide);
+  box-shadow: var(--ombre-bouton);
   font-size: 1.6rem;
   color: var(--vide);
   transition: border-color 150ms, color 150ms, box-shadow 150ms;
@@ -405,7 +502,7 @@ body {
 .piste[data-etat="rec"] .piste__pastille {
   border-color: var(--rec);
   color: var(--rec);
-  box-shadow: 0 0 16px rgba(255, 59, 48, 0.5);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--rec) 50%, transparent);
   animation: pulsation 1s ease-in-out infinite;
 }
 .piste[data-etat="rec"] .piste__anneau-progression { stroke: var(--rec); }
@@ -414,7 +511,7 @@ body {
 .piste[data-etat="overdub"] .piste__pastille {
   border-color: var(--overdub);
   color: var(--overdub);
-  box-shadow: 0 0 16px rgba(255, 149, 0, 0.5);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--overdub) 50%, transparent);
   animation: pulsation 1s ease-in-out infinite;
 }
 .piste[data-etat="overdub"] .piste__anneau-progression { stroke: var(--overdub); }
@@ -423,7 +520,8 @@ body {
 .piste[data-etat="lecture"] .piste__pastille {
   border-color: var(--lecture);
   color: var(--lecture);
-  box-shadow: 0 0 12px rgba(48, 209, 88, 0.4);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--lecture) 40%, transparent);
+  animation: battement-doux var(--duree-battement) ease-in-out infinite;
 }
 .piste[data-etat="lecture"] .piste__anneau-progression { stroke: var(--lecture); }
 .piste[data-etat="lecture"] .piste__etat-libelle { color: var(--lecture); }
@@ -431,10 +529,6 @@ body {
 .piste[data-etat="stop"] .piste__pastille {
   border-color: var(--texte-secondaire);
   color: var(--texte-secondaire);
-}
-
-@keyframes pulsation {
-  50% { opacity: 0.65; }
 }
 
 /* Actions et réglages de piste */
@@ -461,7 +555,7 @@ body {
 .piste__mute[aria-pressed="true"] {
   background: var(--danger);
   border-color: var(--danger);
-  color: #fff;
+  color: var(--texte-inverse);
 }
 
 .piste__longueur {
@@ -500,9 +594,31 @@ body {
   font-weight: 700;
 }
 
-.metronome__signature {
+.metronome__signature,
+.metronome__longueur div[role="radiogroup"] {
   display: flex;
   gap: 0.3rem;
+}
+
+.metronome__longueur {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.metronome__longueur-libelle,
+.metronome__longueur-unite {
+  font-size: 0.85rem;
+  color: var(--texte-secondaire);
+}
+
+.metronome__note {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 0.8rem;
+  font-style: italic;
+  color: var(--texte-secondaire);
 }
 
 /* ── Pads de percussion ──────────────────────────────────────── */
@@ -516,9 +632,10 @@ body {
 .pad {
   font: inherit;
   color: var(--texte);
-  background: linear-gradient(180deg, var(--fond-relief), var(--fond-panneau));
+  background: var(--relief-pad);
   border: 1px solid var(--bordure);
-  border-radius: 10px;
+  border-radius: var(--rayon-bouton);
+  box-shadow: var(--ombre-bouton);
   min-height: 64px;
   display: flex;
   flex-direction: column;
@@ -528,13 +645,18 @@ body {
   cursor: pointer;
   touch-action: manipulation;
   padding: 0.4rem 0.2rem;
+  transition: background 350ms, border-color 350ms, color 350ms;
 }
 
 .pad:active,
 .pad.pad--actif {
   background: var(--accent);
   border-color: var(--accent);
-  color: #06131f;
+  color: var(--texte-inverse);
+}
+
+.pad.pad--actif {
+  animation: rebond-pad 220ms cubic-bezier(0.3, 1.6, 0.6, 1);
 }
 
 .pad__nom {
@@ -546,7 +668,7 @@ body {
 .pad__touche {
   font-family: inherit;
   font-size: 0.65rem;
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--texte) 8%, transparent);
   border: 1px solid var(--bordure);
   border-radius: 4px;
   padding: 0 0.35em;
@@ -555,8 +677,8 @@ body {
 
 .pad:active .pad__touche,
 .pad.pad--actif .pad__touche {
-  color: #06131f;
-  border-color: rgba(0, 0, 0, 0.3);
+  color: var(--texte-inverse);
+  border-color: color-mix(in srgb, var(--texte-inverse) 40%, transparent);
 }
 
 /* ── Paramètres (volet) ──────────────────────────────────────── */
@@ -593,18 +715,23 @@ body {
   font-size: 1.1rem;
 }
 
+.parametres__champ {
+  margin-bottom: 1.2rem;
+}
+
 .parametres__champ label {
   display: block;
   font-size: 0.85rem;
   margin-bottom: 0.4rem;
 }
 
-.parametres__champ input {
+.parametres__champ input,
+.parametres__champ select {
   font: inherit;
   color: var(--texte);
   background: var(--fond-relief);
   border: 1px solid var(--bordure);
-  border-radius: 8px;
+  border-radius: var(--rayon-bouton);
   min-height: var(--cible-tactile);
   padding: 0.4rem 0.6rem;
   width: 100%;
@@ -626,6 +753,41 @@ body {
 }
 
 .pied p { margin: 0; }
+
+/* ── Animations ──────────────────────────────────────────────── */
+
+@keyframes pulsation {
+  50% { opacity: 0.65; }
+}
+
+/* Battement au tempo : LED du transport */
+@keyframes battement {
+  0% { transform: scale(1.25); opacity: 1; }
+  60% { transform: scale(1); opacity: 0.45; }
+  100% { transform: scale(1); opacity: 0.45; }
+}
+
+/* Respiration douce de la pastille en lecture, calée sur le tempo */
+@keyframes battement-doux {
+  0% { transform: scale(1.02); }
+  50% { transform: scale(1); }
+  100% { transform: scale(1.02); }
+}
+
+/* Rebond du pad à la frappe */
+@keyframes rebond-pad {
+  0% { transform: scale(1); }
+  35% { transform: scale(0.88); }
+  70% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
 
 /* ── Desktop : pistes sur une rangée ─────────────────────────── */
 

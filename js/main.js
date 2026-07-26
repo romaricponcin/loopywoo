@@ -128,11 +128,17 @@ const rangeTempo = document.getElementById("range-tempo");
 const sortieTempo = document.getElementById("sortie-tempo");
 const affichageTempo = document.getElementById("affichage-tempo");
 const affichageMesure = document.getElementById("affichage-mesure");
+const affichageLongueur = document.getElementById("affichage-longueur");
 
-rangeTempo.addEventListener("input", () => {
-  sortieTempo.textContent = rangeTempo.value;
-  affichageTempo.innerHTML = `${rangeTempo.value} <small>BPM</small>`;
-});
+function appliquerTempo(bpm) {
+  sortieTempo.textContent = bpm;
+  affichageTempo.innerHTML = `${bpm} <small>BPM</small>`;
+  // Cale les animations « battement » sur le tempo
+  document.documentElement.style.setProperty("--duree-battement", `${60 / bpm}s`);
+}
+
+rangeTempo.addEventListener("input", () => appliquerTempo(Number(rangeTempo.value)));
+appliquerTempo(Number(rangeTempo.value));
 
 document
   .querySelectorAll(".metronome__signature .btn--choix")
@@ -145,6 +151,30 @@ document
       affichageMesure.textContent = bouton.textContent;
     });
   });
+
+/* ── Mode libre / quantifié ──────────────────────────────────── */
+
+document.querySelectorAll("[data-mode-choix]").forEach((bouton) => {
+  bouton.addEventListener("click", () => {
+    document
+      .querySelectorAll("[data-mode-choix]")
+      .forEach((b) => b.setAttribute("aria-checked", "false"));
+    bouton.setAttribute("aria-checked", "true");
+    document.body.dataset.mode = bouton.dataset.modeChoix;
+  });
+});
+
+/* ── Longueur de boucle en mesures (mode quantifié) ──────────── */
+
+document.querySelectorAll("[data-mesures]").forEach((bouton) => {
+  bouton.addEventListener("click", () => {
+    document
+      .querySelectorAll("[data-mesures]")
+      .forEach((b) => b.setAttribute("aria-checked", "false"));
+    bouton.setAttribute("aria-checked", "true");
+    affichageLongueur.innerHTML = `${bouton.dataset.mesures} <small>mes.</small>`;
+  });
+});
 
 /* ── Pads : flash visuel au clic et au clavier ───────────────── */
 
@@ -220,3 +250,19 @@ document
   .getElementById("btn-fermer-parametres")
   .addEventListener("click", () => ouvrirParametres(false));
 voile.addEventListener("click", () => ouvrirParametres(false));
+
+/* ── Thèmes (Funk/Soul par défaut, Rock) ─────────────────────── */
+
+const selectTheme = document.getElementById("select-theme");
+const CLE_THEME = "loopywoo-theme";
+
+const themeMemorise = localStorage.getItem(CLE_THEME);
+if (themeMemorise) {
+  document.body.dataset.theme = themeMemorise;
+  selectTheme.value = themeMemorise;
+}
+
+selectTheme.addEventListener("change", () => {
+  document.body.dataset.theme = selectTheme.value;
+  localStorage.setItem(CLE_THEME, selectTheme.value);
+});
