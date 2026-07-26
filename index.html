@@ -21,18 +21,19 @@
     <section class="panneau panneau--entree" aria-labelledby="titre-entree">
       <h2 class="panneau__titre" id="titre-entree">Entrée audio</h2>
       <div class="entree">
-        <select class="entree__periph" id="select-periph" aria-label="Périphérique d'entrée">
-          <option>Interface audio USB (par défaut)</option>
-          <option>Micro intégré</option>
+        <button type="button" class="btn btn--activer" id="btn-activer-audio">🎸 Activer l'entrée audio</button>
+        <select class="entree__periph" id="select-periph" aria-label="Périphérique d'entrée" disabled>
+          <option>Active l'entrée pour choisir ton périphérique</option>
         </select>
         <div class="vumetre" aria-hidden="true">
-          <div class="vumetre__niveau" id="vumetre-niveau" style="width: 35%"></div>
+          <div class="vumetre__niveau" id="vumetre-niveau" style="width: 0%"></div>
         </div>
         <label class="interrupteur">
-          <input type="checkbox" id="chk-monitoring">
+          <input type="checkbox" id="chk-monitoring" disabled>
           <span class="interrupteur__glissiere" aria-hidden="true"></span>
           <span class="interrupteur__libelle">Monitoring</span>
         </label>
+        <p class="entree__message" id="entree-message" hidden></p>
       </div>
     </section>
 
@@ -256,6 +257,6 @@
     <p>Espace = groove sur la piste sélectionnée · Touches 1–4 = choisir sa piste · A/Z/E/R/Q/S/D/F = percussions</p>
   </footer>
 
-  <script src="js/main.js"></script>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>

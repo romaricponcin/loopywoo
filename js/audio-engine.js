@@ -1,0 +1,113 @@
+/* ═══════════════════════════════════════════════════════════════
+   Loopywoo — moteur audio (étape 2)
+   Contexte audio, entrée instrument, monitoring, analyse de niveau.
+   Le contexte n'est créé qu'après un geste utilisateur (contrainte
+   des navigateurs mobiles).
+   ═══════════════════════════════════════════════════════════════ */
+
+export class MoteurAudio {
+  constructor() {
+    this.contexte = null;
+    this.flux = null;
+    this.sourceEntree = null;
+    this.analyseur = null;
+    this.donneesAnalyse = null;
+    this.gainMonitoring = null;
+  }
+
+  get actif() {
+    return this.contexte !== null && this.flux !== null;
+  }
+
+  /** À appeler depuis un geste utilisateur (clic/tap). */
+  async initialiser() {
+    if (!this.contexte) {
+      this.contexte = new AudioContext({ latencyHint: "interactive" });
+    }
+    if (this.contexte.state === "suspended") {
+      await this.contexte.resume();
+    }
+  }
+
+  /**
+   * Capture l'entrée audio (signal brut, sans traitement : la basse
+   * n'aime ni l'annulation d'écho ni le contrôle de gain automatique).
+   * @param {string} [idPeripherique] périphérique précis, sinon défaut
+   */
+  async demarrerEntree(idPeripherique) {
+    await this.initialiser();
+
+    const contraintes = {
+      audio: {
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false,
+        ...(idPeripherique ? { deviceId: { exact: idPeripherique } } : {}),
+      },
+      video: false,
+    };
+
+    const flux = await navigator.mediaDevices.getUserMedia(contraintes);
+    this.arreterEntree();
+    this.flux = flux;
+
+    if (!this.analyseur) {
+      this.analyseur = this.contexte.createAnalyser();
+      this.analyseur.fftSize = 2048;
+      this.donneesAnalyse = new Float32Array(this.analyseur.fftSize);
+    }
+    if (!this.gainMonitoring) {
+      this.gainMonitoring = this.contexte.createGain();
+      this.gainMonitoring.gain.value = 0;
+      this.gainMonitoring.connect(this.contexte.destination);
+    }
+
+    this.sourceEntree = this.contexte.createMediaStreamSource(flux);
+    this.sourceEntree.connect(this.analyseur);
+    this.sourceEntree.connect(this.gainMonitoring);
+  }
+
+  arreterEntree() {
+    if (this.sourceEntree) {
+      this.sourceEntree.disconnect();
+      this.sourceEntree = null;
+    }
+    if (this.flux) {
+      this.flux.getTracks().forEach((piste) => piste.stop());
+      this.flux = null;
+    }
+  }
+
+  /** Les libellés ne sont complets qu'une fois la permission accordée. */
+  async listerPeripheriquesEntree() {
+    const peripheriques = await navigator.mediaDevices.enumerateDevices();
+    return peripheriques.filter((p) => p.kind === "audioinput");
+  }
+
+  get idPeripheriqueActuel() {
+    const piste = this.flux?.getAudioTracks()[0];
+    return piste ? piste.getSettings().deviceId ?? null : null;
+  }
+
+  /** Monitoring : rampe courte pour éviter les clics. */
+  reglerMonitoring(actif) {
+    if (!this.gainMonitoring) return;
+    const maintenant = this.contexte.currentTime;
+    this.gainMonitoring.gain.cancelScheduledValues(maintenant);
+    this.gainMonitoring.gain.setTargetAtTime(actif ? 1 : 0, maintenant, 0.015);
+  }
+
+  /** Niveau instantané de l'entrée : { rms, crete } entre 0 et ~1. */
+  mesurerNiveau() {
+    if (!this.analyseur || !this.flux) return { rms: 0, crete: 0 };
+    this.analyseur.getFloatTimeDomainData(this.donneesAnalyse);
+    let somme = 0;
+    let crete = 0;
+    for (const echantillon of this.donneesAnalyse) {
+      const absolu = Math.abs(echantillon);
+      somme += echantillon * echantillon;
+      if (absolu > crete) crete = absolu;
+    }
+    return { rms: Math.sqrt(somme / this.donneesAnalyse.length), crete };
+  }
+}

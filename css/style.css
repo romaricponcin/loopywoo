@@ -242,6 +242,27 @@ body[data-mode="quantifie"] .solo-libre { display: none !important; }
   gap: 0.75rem;
 }
 
+.btn--activer {
+  flex: 1 1 100%;
+  font-weight: 700;
+  font-size: 1rem;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--texte-inverse);
+}
+
+.btn--activer[hidden] { display: none; }
+
+.entree__message {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--texte-secondaire);
+}
+
+.entree__message--erreur { color: var(--danger); font-weight: 600; }
+.entree__message--succes { color: var(--lecture); }
+
 .entree__periph {
   flex: 1 1 100%;
   font: inherit;

@@ -1,10 +1,10 @@
 /* ═══════════════════════════════════════════════════════════════
-   Loopywoo — étape 1 : interactions visuelles de démonstration.
-   Aucune logique audio : uniquement du feedback visuel pour
-   valider le design des états. Le moteur audio arrive à l'étape 2.
+   Loopywoo — orchestration UI.
+   Étape 2 : entrée audio réelle (périphériques, monitoring, vumètre).
+   Les pistes restent en démonstration visuelle jusqu'à l'étape 3.
    ═══════════════════════════════════════════════════════════════ */
 
-"use strict";
+import { MoteurAudio } from "./audio-engine.js";
 
 /* ── Libellés d'état ─────────────────────────────────────────── */
 
@@ -114,13 +114,108 @@ function animerAnneaux(horodatage) {
 }
 requestAnimationFrame(animerAnneaux);
 
-/* ── Vumètre de démonstration ────────────────────────────────── */
+/* ═══════════════════════════════════════════════════════════════
+   Entrée audio réelle (étape 2)
+   ═══════════════════════════════════════════════════════════════ */
 
+const moteur = new MoteurAudio();
+
+const btnActiverAudio = document.getElementById("btn-activer-audio");
+const selectPeriph = document.getElementById("select-periph");
+const chkMonitoring = document.getElementById("chk-monitoring");
+const messageEntree = document.getElementById("entree-message");
 const niveauVumetre = document.getElementById("vumetre-niveau");
-setInterval(() => {
-  const niveau = 20 + Math.random() * 55;
-  niveauVumetre.style.width = `${niveau}%`;
-}, 120);
+
+function afficherMessageEntree(texte, type = "info") {
+  messageEntree.hidden = !texte;
+  messageEntree.textContent = texte || "";
+  messageEntree.className =
+    "entree__message" + (type === "info" ? "" : ` entree__message--${type}`);
+}
+
+const MESSAGES_ERREUR = {
+  NotAllowedError:
+    "Accès au micro refusé. Sans entrée, pas de boucle : autorise le micro via l'icône 🔒 de la barre d'adresse, puis réessaie.",
+  NotFoundError:
+    "Aucune entrée audio trouvée. Branche ton interface USB (ou un micro) et réessaie.",
+  NotReadableError:
+    "L'entrée audio est occupée par une autre application. Ferme-la et réessaie.",
+  OverconstrainedError:
+    "Ce périphérique n'est plus disponible. Choisis-en un autre dans la liste.",
+};
+
+function messagePourErreur(erreur) {
+  return (
+    MESSAGES_ERREUR[erreur.name] ??
+    `Impossible d'ouvrir l'entrée audio (${erreur.name}). Réessaie, et si ça persiste, recharge la page.`
+  );
+}
+
+async function remplirPeripheriques() {
+  const peripheriques = await moteur.listerPeripheriquesEntree();
+  const idActuel = moteur.idPeripheriqueActuel;
+  selectPeriph.innerHTML = "";
+  peripheriques.forEach((periph, index) => {
+    const option = document.createElement("option");
+    option.value = periph.deviceId;
+    option.textContent = periph.label || `Entrée audio ${index + 1}`;
+    option.selected = periph.deviceId === idActuel;
+    selectPeriph.appendChild(option);
+  });
+}
+
+btnActiverAudio.addEventListener("click", async () => {
+  btnActiverAudio.disabled = true;
+  afficherMessageEntree("Ouverture de l'entrée audio…");
+  try {
+    await moteur.demarrerEntree();
+  } catch (erreur) {
+    afficherMessageEntree(messagePourErreur(erreur), "erreur");
+    btnActiverAudio.disabled = false;
+    return;
+  }
+  await remplirPeripheriques();
+  btnActiverAudio.hidden = true;
+  selectPeriph.disabled = false;
+  chkMonitoring.disabled = false;
+  afficherMessageEntree(
+    "Entrée active. Joue une note : le vumètre doit bouger. 🎶",
+    "succes"
+  );
+});
+
+selectPeriph.addEventListener("change", async () => {
+  afficherMessageEntree("Changement de périphérique…");
+  try {
+    await moteur.demarrerEntree(selectPeriph.value);
+    afficherMessageEntree("C'est branché.", "succes");
+  } catch (erreur) {
+    afficherMessageEntree(messagePourErreur(erreur), "erreur");
+  }
+});
+
+/* Liste tenue à jour quand on branche/débranche du matériel */
+navigator.mediaDevices?.addEventListener("devicechange", () => {
+  if (moteur.actif) remplirPeripheriques();
+});
+
+chkMonitoring.addEventListener("change", () => {
+  moteur.reglerMonitoring(chkMonitoring.checked);
+  afficherMessageEntree(
+    chkMonitoring.checked
+      ? "Monitoring actif — au casque de préférence, sinon gare au larsen !"
+      : ""
+  );
+});
+
+/* ── Vumètre réel ────────────────────────────────────────────── */
+
+function animerVumetre() {
+  const { crete } = moteur.mesurerNiveau();
+  niveauVumetre.style.width = `${Math.min(100, crete * 130)}%`;
+  requestAnimationFrame(animerVumetre);
+}
+requestAnimationFrame(animerVumetre);
 
 /* ── Métronome (affichage seulement) ─────────────────────────── */
 

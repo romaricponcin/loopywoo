@@ -1,3 +1,4 @@
+
 # Plan de développement — Loopywoo
 
 Looper audio web pour basse et percussions. Vanilla HTML/CSS/JS, Web Audio API + AudioWorklet, hébergé sur GitHub Pages (dépôt `loopywoo`). Cahier des charges : [prompt-claude-code-looper.md](prompt-claude-code-looper.md). Revue superviseur intégrée : [prompt-revue-plan-loopywoo.md](prompt-revue-plan-loopywoo.md).
@@ -78,24 +79,24 @@ Le nom officiel **Loopywoo** apparaît dans le titre de page, l'en-tête, le REA
 
 ---
 
-## Étape 1 — Squelette HTML/CSS (révisée)
+## Étape 1 — Squelette HTML/CSS (révisée) ✅
 
-**Estimation : 4–6 h** (2–3 h faites + 2–3 h de révision)
+**Estimation : 4–6 h** — faite et validée.
 
 - [x] `git init`, structure de dossiers, `.gitignore`
 - [x] `index.html` : entrée audio, transport, 4 pistes, métronome, 8 pads, export, volet paramètres — textes en français
 - [x] `style.css` : gros boutons ronds, anneau de progression SVG, code couleur d'état, responsive mobile sans scroll horizontal
 - [x] `main.js` : interactions visuelles de démonstration
-- [ ] **Révision** : sélecteur de mode libre/quantifié + longueur en mesures (1/2/4/8, visible en quantifié seulement) + affichage tempo/mesures dans le transport
-- [ ] **Révision** : système de thèmes par variables CSS (`data-theme`), thèmes Funk/Soul (défaut) et Rock, sélecteur dans les paramètres persisté en `localStorage`
-- [ ] **Révision** : micro-animations (rebond des pads, pulsation au tempo, transitions douces) avec respect de `prefers-reduced-motion`
-- [ ] **Validation utilisateur de la maquette révisée** ← on est ici
+- [x] **Révision** : sélecteur de mode libre/quantifié + longueur en mesures (1/2/4/8, visible en quantifié seulement) + affichage tempo/mesures dans le transport
+- [x] **Révision** : système de thèmes par variables CSS (`data-theme`), thèmes Funk/Soul (défaut) et Rock, sélecteur dans les paramètres persisté en `localStorage`
+- [x] **Révision** : micro-animations (rebond des pads, pulsation au tempo, transitions douces) avec respect de `prefers-reduced-motion`
+- [x] **Validation utilisateur de la maquette révisée** — validée le 26/07/2026
 
 **Critère de sortie** : design validé sur desktop et mobile (375 px, aucun scroll horizontal), bascule des deux thèmes fonctionnelle, états lisibles dans les deux.
 
 ---
 
-## Étape 2 — Moteur audio : entrée, monitoring, vumètre
+## Étape 2 — Moteur audio : entrée, monitoring, vumètre ← en cours
 
 **Estimation : 3–4 h**
 
