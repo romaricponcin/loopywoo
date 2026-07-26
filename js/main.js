@@ -7,6 +7,8 @@
 import { MoteurAudio } from "./audio-engine.js";
 import { Transport } from "./transport.js";
 import { PisteBoucle } from "./looper.js";
+import { BoiteARythmes } from "./drums.js";
+import { Metronome } from "./metronome.js";
 
 const CIRCONFERENCE = 282.74; // 2π × r(45), voir style.css
 
@@ -21,6 +23,8 @@ const LIBELLES_ETAT = {
 
 const moteur = new MoteurAudio();
 let transport = null;
+let batterie = null;
+let metronome = null;
 let boucles = []; // PisteBoucle[], créées à l'activation de l'audio
 
 /* ── Éléments d'interface ────────────────────────────────────── */
@@ -38,6 +42,8 @@ const affichageMesure = document.getElementById("affichage-mesure");
 const affichageLongueur = document.getElementById("affichage-longueur");
 const affichagePosition = document.getElementById("affichage-position");
 const numLatence = document.getElementById("num-latence");
+const chkMetronome = document.getElementById("chk-metronome");
+const chkDecompte = document.getElementById("chk-decompte");
 
 let pisteSelectionnee = 1;
 
@@ -117,6 +123,32 @@ function libererEnregistreur(sauf) {
   if (enCours) enCours.terminerPrise();
 }
 
+/**
+ * Décompte d'une mesure avant la toute première boucle : on attend le
+ * début de la prochaine mesure du métronome, puis une mesure pleine.
+ * Dès qu'une boucle maîtresse existe, c'est sa frontière qui commande.
+ */
+function attenteDecompte(boucle) {
+  if (!boucle.vide || transport.demarre) return 0;
+  if (transport.mode !== "quantifie" || !chkDecompte.checked) return 0;
+  if (!metronome.actif) {
+    metronome.demarrer();
+    chkMetronome.checked = true;
+  }
+  const dureeMesure = (60 / transport.tempo) * transport.signature;
+  return Math.max(
+    0,
+    metronome.prochaineMesure() + dureeMesure - moteur.contexte.currentTime
+  );
+}
+
+function declencherPiste(numero) {
+  const boucle = boucles[numero - 1];
+  libererEnregistreur(boucle);
+  if (boucle.etat === "vide") boucle.enregistrer(attenteDecompte(boucle));
+  else boucle.basculer();
+}
+
 /* Quand tout est effacé, le projet repart d'une page blanche. */
 function reinitialiserSiVide() {
   if (transport && boucles.every((boucle) => boucle.vide)) {
@@ -132,9 +164,7 @@ elementsPistes.forEach((element) => {
   element.querySelector(".piste__bouton").addEventListener("click", () => {
     selectionnerPiste(numero);
     if (!exigerAudio()) return;
-    const boucle = boucles[numero - 1];
-    libererEnregistreur(boucle);
-    boucle.basculer();
+    declencherPiste(numero);
   });
 
   element.querySelector(".piste__stop").addEventListener("click", (evt) => {
@@ -232,11 +262,17 @@ async function remplirPeripheriques() {
   });
 }
 
-function creerPistes() {
+async function creerPistes() {
   transport = new Transport(moteur.contexte);
   synchroniserTransport();
+
+  batterie = new BoiteARythmes(moteur.contexte, moteur.busSortie);
+  await batterie.precharger();
+  metronome = new Metronome(moteur.contexte, transport, moteur.busSortie);
+  if (chkMetronome.checked) metronome.demarrer();
+
   boucles = [1, 2, 3, 4].map((numero) => {
-    const boucle = new PisteBoucle(numero, moteur, transport);
+    const boucle = new PisteBoucle(numero, moteur, transport, batterie);
     boucle.surChangementEtat = (source) => {
       refletEtat(source);
       // En mode libre, la boucle maîtresse donne le tempo (indicatif).
@@ -264,7 +300,7 @@ btnActiverAudio.addEventListener("click", async () => {
     btnActiverAudio.disabled = false;
     return;
   }
-  creerPistes();
+  await creerPistes();
   await remplirPeripheriques();
   btnActiverAudio.hidden = true;
   selectPeriph.disabled = false;
@@ -321,8 +357,17 @@ function appliquerTempo(bpm, propager = true) {
   affichageTempo.innerHTML = `${bpm} <small>BPM</small>`;
   // Cale les animations « battement » sur le tempo
   document.documentElement.style.setProperty("--duree-battement", `${60 / bpm}s`);
-  if (propager) synchroniserTransport();
+  if (propager) {
+    synchroniserTransport();
+    metronome?.reinitialiser();
+  }
 }
+
+chkMetronome.addEventListener("change", () => {
+  if (!metronome) return;
+  if (chkMetronome.checked) metronome.demarrer();
+  else metronome.arreter();
+});
 
 rangeTempo.addEventListener("input", () => appliquerTempo(Number(rangeTempo.value)));
 appliquerTempo(Number(rangeTempo.value));
@@ -337,6 +382,7 @@ document
       bouton.setAttribute("aria-checked", "true");
       affichageMesure.textContent = bouton.textContent;
       synchroniserTransport();
+      metronome?.reinitialiser();
     });
   });
 
@@ -393,8 +439,21 @@ function flasherPad(pad) {
   setTimeout(() => pad.classList.remove("pad--actif"), 120);
 }
 
+/**
+ * Frappe d'un pad : son immédiat, et journalisation si une piste
+ * enregistre — les pads ne passent pas par la capture audio, ils sont
+ * écrits dans la boucle à l'instant exact de la frappe.
+ */
+function frapperPad(nom) {
+  const pad = document.querySelector(`.pad[data-son="${nom}"]`);
+  if (pad) flasherPad(pad);
+  if (!batterie) return;
+  batterie.jouer(nom);
+  boucles.find((boucle) => boucle.enPrise)?.journaliserPad(nom);
+}
+
 document.querySelectorAll(".pad").forEach((pad) => {
-  pad.addEventListener("pointerdown", () => flasherPad(pad));
+  pad.addEventListener("pointerdown", () => frapperPad(pad.dataset.son));
 });
 
 /* ── Clavier global ──────────────────────────────────────────── */
@@ -416,17 +475,12 @@ document.addEventListener("keydown", (evt) => {
   if (touche === " ") {
     evt.preventDefault();
     if (!exigerAudio()) return;
-    const boucle = boucles[pisteSelectionnee - 1];
-    libererEnregistreur(boucle);
-    boucle.basculer();
+    declencherPiste(pisteSelectionnee);
     return;
   }
 
   const son = TOUCHES_PADS[touche];
-  if (son) {
-    const pad = document.querySelector(`.pad[data-son="${son}"]`);
-    if (pad) flasherPad(pad);
-  }
+  if (son) frapperPad(son);
 });
 
 /* ═══════════════════════════════════════════════════════════════

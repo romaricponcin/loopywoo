@@ -13,10 +13,11 @@ export class PisteBoucle {
    * @param {import("./audio-engine.js").MoteurAudio} moteur
    * @param {import("./transport.js").Transport} transport
    */
-  constructor(numero, moteur, transport) {
+  constructor(numero, moteur, transport, batterie = null) {
     this.numero = numero;
     this.moteur = moteur;
     this.transport = transport;
+    this.batterie = batterie;
 
     this.etat = "vide"; // vide | attente | rec | overdub | lecture | stop
     this.tampon = null;
@@ -35,6 +36,8 @@ export class PisteBoucle {
     this.echantillonsIgnores = 0; // attente de frontière + latence d'entrée
     this.echantillonsVises = null;
     this.phaseDebut = 0;
+    this.attenteSecondes = 0; // délai avant le début utile de la prise
+    this.evenementsPads = []; // frappes journalisées pendant la prise
 
     this.surChangementEtat = () => {};
   }
@@ -92,7 +95,12 @@ export class PisteBoucle {
 
   /* ── Prises (enregistrement et overdub) ─────────────────────── */
 
-  enregistrer() {
+  /**
+   * @param {number} [attenteImposee] délai avant le début utile de la prise,
+   *   en secondes (décompte du métronome). Ignoré si le transport tourne :
+   *   la prochaine frontière fait alors autorité.
+   */
+  enregistrer(attenteImposee = 0) {
     const frequence = this.moteur.contexte.sampleRate;
     const latence = this.moteur.latenceEchantillons;
 
@@ -108,7 +116,7 @@ export class PisteBoucle {
 
     // Si le transport tourne, la prise démarre à la prochaine frontière :
     // on capture tout de suite mais on ignore les échantillons d'attente.
-    let attente = 0;
+    let attente = Math.max(0, attenteImposee);
     if (this.transport.demarre) {
       const frontiere = this.transport.prochaineFrontiere();
       attente = Math.max(0, frontiere - this.moteur.contexte.currentTime);
@@ -137,7 +145,9 @@ export class PisteBoucle {
 
   _lancerPrise(dureeVisee, attente, frequence, latence) {
     this.blocs = [];
+    this.evenementsPads = [];
     this.echantillonsCollectes = 0;
+    this.attenteSecondes = attente;
     this.echantillonsIgnores = Math.round(attente * frequence) + latence;
     this.echantillonsVises =
       dureeVisee === null
@@ -179,6 +189,9 @@ export class PisteBoucle {
     const longueur = Math.max(1, Math.round(dureeVisee * frequence));
     const rotation = Math.round(this.phaseDebut * frequence) % longueur;
     const prise = this._assembler(longueur, this.echantillonsIgnores, rotation);
+    // Les pads sont ajoutés après les fondus : ils ne subissent ni la
+    // latence d'entrée ni l'atténuation du raccord.
+    this._rendrePads(prise, rotation, frequence);
 
     if (etaitOverdub) {
       this._melanger(this.tampon, prise);
@@ -194,7 +207,41 @@ export class PisteBoucle {
     this.echantillonsVises = null;
     this.echantillonsIgnores = 0;
     this.blocs = [];
+    this.evenementsPads = [];
     this.lire();
+  }
+
+  /* ── Percussions : journal d'événements ─────────────────────── */
+
+  /**
+   * Journalise une frappe de pad pendant une prise. Les pads sont
+   * générés dans le graphe, sans la latence d'entrée de l'instrument :
+   * on retient donc l'instant exact plutôt que le signal capté.
+   */
+  journaliserPad(nom) {
+    if (!this.enPrise || this.etat === "attente") return;
+    const debutUtile = this.debutCapture + this.attenteSecondes;
+    const offset = this.moteur.contexte.currentTime - debutUtile;
+    if (offset >= 0) this.evenementsPads.push({ nom, offset });
+  }
+
+  /** Écrit les frappes journalisées dans le tampon de la prise. */
+  _rendrePads(tampon, rotation, frequence) {
+    if (!this.batterie || this.evenementsPads.length === 0) return;
+    const sortie = tampon.getChannelData(0);
+    const longueur = sortie.length;
+
+    for (const evenement of this.evenementsPads) {
+      const son = this.batterie.tampon(evenement.nom);
+      if (!son) continue;
+      const echantillons = son.getChannelData(0);
+      const depart =
+        (rotation + Math.round(evenement.offset * frequence)) % longueur;
+      // Le son déborde en fin de boucle : il repart au début, comme à la lecture.
+      for (let i = 0; i < echantillons.length; i += 1) {
+        sortie[(depart + i) % longueur] += echantillons[i];
+      }
+    }
   }
 
   /** Annule le dernier overdub (un seul niveau). */
@@ -293,6 +340,7 @@ export class PisteBoucle {
       const etaitOverdub = this.etat === "overdub";
       this.moteur.arreterCapture();
       this.blocs = [];
+      this.evenementsPads = [];
       this.echantillonsVises = null;
       this.echantillonsIgnores = 0;
       if (etaitOverdub) this.tamponAvantOverdub = null; // rien à annuler
@@ -308,6 +356,7 @@ export class PisteBoucle {
     this.tampon = null;
     this.tamponAvantOverdub = null;
     this.blocs = [];
+    this.evenementsPads = [];
     this.echantillonsCollectes = 0;
     this.echantillonsIgnores = 0;
     this.echantillonsVises = null;

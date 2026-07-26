@@ -136,7 +136,7 @@ Validée le 26/07/2026 (micro intégré) : boucle propre, aucun clic au raccord.
 
 ---
 
-## Étape 4 — 4 pistes, overdub, undo, synchronisation ← à valider
+## Étape 4 — 4 pistes, overdub, undo, synchronisation ✅ (à valider à la basse)
 
 **Estimation : 4–6 h** — codée, en attente de validation utilisateur.
 
@@ -157,20 +157,23 @@ Validée le 26/07/2026 (micro intégré) : boucle propre, aucun clic au raccord.
 
 ---
 
-## Étape 5 — Métronome et pads de percussion
+## Étape 5 — Métronome et pads de percussion ← à valider
 
-**Estimation : 5–7 h**
+**Estimation : 5–7 h** — codée, en attente de validation utilisateur.
 
-| Tâche | Détail |
-|-------|--------|
-| `js/metronome.js` | **Client du transport** : horloge par anticipation (lookahead ~25 ms), tempo 40–240 BPM, signatures 4/4 et 3/4, clic accentué sur le premier temps |
-| Décompte | 1 mesure de décompte avant le premier enregistrement (mode quantifié, option) |
-| `js/drums.js` | 8 sons synthétisés : kick (sinus + chute de fréquence), snare (bruit + tonale), hi-hats fermé/ouvert (bruit filtré, enveloppes courte/longue), clap (rafale de bruit), shaker (bruit passe-haut bref), tom (sinus médium), cowbell (2 ondes carrées ~540/800 Hz) |
-| API son | `jouer(nom, temps)` unique — remplaçable par des lecteurs de samples WAV dans `samples/` sans toucher au reste |
-| Enregistrement des pads | **Par événements** : frappes journalisées (son + timestamp transport) pendant rec/overdub, puis rendues dans le buffer de la piste aux timestamps exacts (`OfflineAudioContext` ou écriture directe) — latence nulle |
-| Intégration | Pads cliquables/tactiles + touches A/Z/E/R/Q/S/D/F, rebond visuel à la frappe |
+| Tâche | Détail | État |
+|-------|--------|------|
+| `js/metronome.js` | **Client du transport** : ordonnancement par anticipation (réveil 25 ms, clics placés 120 ms d'avance sur l'horloge audio), tempo 40–240 BPM, signatures 4/4 et 3/4, clic accentué sur le premier temps | ✅ |
+| Décompte | 1 mesure de décompte avant le premier enregistrement (mode quantifié, option) — allume le métronome si besoin | ✅ |
+| `js/drums.js` | 8 sons synthétisés : kick (sinus + chute de fréquence), snare (bruit + tonale), hi-hats fermé/ouvert (bruit filtré, enveloppes courte/longue), clap (3 rafales + queue), shaker (bruit passe-bande bref), tom (sinus médium + attaque), cowbell (2 carrées 540/800 Hz passe-bande) | ✅ |
+| API son | Rendu **une fois** dans des `AudioBuffer` via `OfflineAudioContext`, puis `jouer(nom, temps)` / `tampon(nom)`. Le direct et l'enregistré utilisent le même son. Passer aux samples WAV de `samples/` ne touchera que `precharger()` | ✅ |
+| Niveaux | Chaque son normalisé à une crête cible : kit équilibré, aucun son ne sature seul | ✅ (ajout non prévu au plan) |
+| Enregistrement des pads | **Par événements** : frappes journalisées (son + instant) pendant rec/overdub, puis écrites dans le tampon de la piste après les fondus — latence nulle, débordement replié en début de boucle | ✅ |
+| Intégration | Pads cliquables/tactiles + touches A/Z/E/R/Q/S/D/F, rebond visuel à la frappe | ✅ |
 
 **Validation** : métronome stable à l'oreille sur 2 minutes ; chaque pad sonne juste ; un groove de pads enregistré dans une piste tombe exactement sur la grille.
+
+**Simplification constatée** : les pads étant écrits dans le tampon, l'undo d'overdub n'a pas besoin de restaurer un journal séparé — la copie du tampon suffit, contrairement à ce que prévoyait la revue.
 
 ---
 
