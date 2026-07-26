@@ -2,3 +2,10 @@
 Thumbs.db
 desktop.ini
 *.log
+
+# Mix exportes depuis l'application (le dossier samples/ reste versionne)
+/*.wav
+
+# Harnais temporaires de test et de capture
+/_*.html
+/_*.js

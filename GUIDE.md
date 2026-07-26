@@ -1,0 +1,176 @@
+# Guide d'utilisation de Loopywoo
+
+Loopywoo est un looper audio qui tourne dans le navigateur. Tu branches ta basse, tu enregistres une boucle, tu empiles des couches par-dessus, tu ajoutes des percussions, et tu repars avec un fichier WAV.
+
+Tout se passe sur une seule page, sans rien installer.
+
+![Vue d'ensemble de Loopywoo](docs/captures/vue-ensemble.png)
+
+---
+
+## 1. Démarrer
+
+Ouvre la page dans Chrome, Firefox ou Edge. Rien ne fonctionne tant que tu n'as pas cliqué sur **🎸 Activer l'entrée audio** — c'est une règle des navigateurs : ils n'ouvrent le micro qu'après un geste de ta part.
+
+Le navigateur te demande alors l'autorisation d'accéder au micro : accepte.
+
+![Panneau d'entrée audio](docs/captures/entree-audio.png)
+
+Ensuite :
+
+- **Choisis ton périphérique** dans la liste. Si ton interface USB est branchée, elle y apparaît sous son nom.
+- **Joue une note** : la barre colorée (le vumètre) doit bouger. Verte c'est bien, rouge c'est trop fort — baisse le gain de ton interface.
+- **Monitoring** te fait entendre ta basse en direct. Utilise-le **au casque** : dans des haut-parleurs, tu risques le larsen.
+
+> Si le vumètre reste plat, vérifie que tu as choisi le bon périphérique et que le volume d'entrée de ton interface n'est pas à zéro.
+
+---
+
+## 2. Choisir comment l'enregistrement démarre
+
+![Départ d'enregistrement](docs/captures/depart.png)
+
+Trois façons de lancer ta première boucle. Ton choix est mémorisé.
+
+| Mode | Pour quoi faire |
+|------|-----------------|
+| **⏺ Immédiat** | L'enregistrement part dès le clic. Simple et direct, mais il faut être prêt à jouer. |
+| **🥁 Après une mesure à vide** | Le métronome te donne une mesure complète pour prendre le tempo, puis l'enregistrement part tout seul sur le premier temps. |
+| **🎸 À la première note** | Tu cliques tranquillement, tu prends ton temps, et l'enregistrement démarre quand tu joues ta première note. Le plus confortable quand on est seul. |
+
+Ces trois modes ne concernent que **la toute première boucle**. Dès qu'une boucle tourne, tout nouvel enregistrement démarre automatiquement au début de la boucle suivante, pour que rien ne se décale.
+
+---
+
+## 3. Libre ou quantifié ?
+
+En haut de la page, deux boutons décident de la longueur de tes boucles.
+
+**Libre** — tu enregistres aussi longtemps que tu veux. Tu cliques pour démarrer, tu joues ta phrase, tu recliques pour fermer la boucle. C'est ta phrase qui donne la durée, et Loopywoo en déduit un tempo indicatif.
+
+**Quantifié** — tu décides à l'avance : tempo, signature et longueur en mesures (1, 2, 4 ou 8, dans le panneau Métronome). L'enregistrement se ferme tout seul au bout du compte. C'est le mode à utiliser pour des boucles longues et carrées, là où beaucoup de loopers t'imposent des boucles courtes.
+
+![Panneau métronome](docs/captures/metronome.png)
+
+---
+
+## 4. Enregistrer et empiler
+
+![Les quatre pistes](docs/captures/pistes.png)
+
+Tu disposes de **quatre pistes**. Chacune a un gros bouton rond entouré d'un anneau qui montre où tu en es dans la boucle. La couleur dit tout :
+
+| Couleur | État |
+|---------|------|
+| Gris | La piste est vide. |
+| Bleu | Elle attend — le décompte, ta première note, ou le début de la boucle suivante. |
+| Rouge | Elle enregistre. |
+| Vert | Elle joue. |
+| Orange | Elle enregistre une couche par-dessus (overdub). |
+
+### Le geste de base
+
+Le gros bouton enchaîne les états à chaque clic : **vide → enregistrement → lecture → overdub → lecture…**
+
+1. Clique sur le gros bouton de la piste 1 et joue ta ligne de basse.
+2. En mode quantifié, l'enregistrement se ferme seul et la boucle part en lecture. En mode libre, reclique pour la fermer.
+3. Clique sur la piste 2 et joue une deuxième partie : elle se cale automatiquement sur la première.
+4. Reclique sur une piste qui joue pour lui ajouter une couche par-dessus.
+
+### Les autres commandes de chaque piste
+
+- **■** arrête la piste (elle garde son contenu, reclique sur le gros bouton pour la relancer).
+- **↶** annule le dernier overdub. Grisé quand il n'y a rien à annuler.
+- **✕** efface complètement la piste.
+- Le **curseur** règle son volume, **M** la rend muette.
+- **×½ / ×1 / ×2** définit sa longueur par rapport à la première boucle. À choisir **avant** d'enregistrer : les boutons se verrouillent ensuite, et se rouvrent si tu effaces la piste.
+
+> La première boucle enregistrée sert de référence à toutes les autres. Pour repartir de zéro, efface les quatre pistes.
+
+---
+
+## 5. Ajouter des percussions
+
+![Pads de percussion](docs/captures/pads.png)
+
+Huit percussions, jouables à la souris, au doigt sur téléphone, ou au clavier avec les touches indiquées sur chaque pad (**A Z E R** pour la rangée du haut, **Q S D F** pour celle du bas).
+
+Frappe-les pendant un enregistrement ou un overdub : elles entrent dans la boucle exactement là où tu les as jouées. Contrairement à ta basse, les pads ne passent pas par l'entrée audio, donc ils ne subissent aucune latence — ils tombent toujours juste.
+
+---
+
+## 6. Exporter ton morceau
+
+Le bouton **⬇ Exporter le mix (WAV)**, en bas de page, s'active dès qu'une piste contient quelque chose. Tu récupères un fichier nommé par exemple `loopywoo-120bpm-2026-07-26-0925.wav`, prêt à ouvrir dans n'importe quel logiciel de musique.
+
+Quelques précisions utiles :
+
+- Le fichier dure aussi longtemps que **ta piste la plus longue**. Les pistes plus courtes y tournent en boucle jusqu'au bout.
+- Les pistes **muettes sont exclues** du mix.
+- Les volumes de chaque piste sont respectés, mais pas le volume général — celui-là ne concerne que ton écoute.
+- Le format est du WAV non compressé : compte environ **700 Ko pour 8 secondes**. Le MP3 n'est pas proposé parce qu'aucun navigateur ne sait en produire.
+
+---
+
+## 7. Les raccourcis clavier
+
+| Touche | Effet |
+|--------|-------|
+| **Espace** | Fait avancer la piste sélectionnée (enregistrer, lire, overdub…) |
+| **1 à 4** | Choisit la piste active |
+| **A Z E R Q S D F** | Déclenche les huit percussions |
+
+La piste sélectionnée est celle qui a un contour coloré.
+
+---
+
+## 8. Les réglages
+
+![Panneau des paramètres](docs/captures/parametres.png)
+
+Le bouton **⚙** en haut à droite ouvre les paramètres. Tout ce que tu y règles est mémorisé pour tes prochaines sessions.
+
+**Thème** — deux ambiances au choix, *Funk / Soul* (chaleureuse) et *Rock* (sombre). Purement décoratif : la disposition ne change pas.
+
+**Compensation de latence (ms)** — c'est le réglage important si tu joues sur une interface USB. Ta basse met quelques millisecondes à arriver dans l'ordinateur, ce qui peut décaler tes couches successives. Si tes overdubs sonnent systématiquement en retard, monte cette valeur (essaie 20, puis 40). Elle ne s'applique qu'à l'instrument — les pads sont déjà à l'heure.
+
+**Volume général** — pour ton écoute uniquement, sans effet sur l'export.
+
+**Volume du métronome** — pour qu'il te guide sans couvrir ta basse.
+
+**Seuil de déclenchement** — la sensibilité du mode « À la première note ». Baisse-le si Loopywoo ne réagit pas quand tu joues doucement, monte-le s'il démarre sur un bruit parasite.
+
+---
+
+## 9. Changer d'ambiance
+
+![Thème Rock](docs/captures/theme-rock.png)
+
+Le thème *Rock* donne le même instrument dans une tenue différente : noir et rouge, aspect métal brossé. Les couleurs d'état des pistes restent identiques, pour que tu ne sois jamais perdu.
+
+---
+
+## 10. Sur téléphone
+
+<img src="docs/captures/mobile.png" alt="Loopywoo sur téléphone" width="360">
+
+L'interface s'adapte : les pistes passent en deux colonnes, les pads en deux rangées, et tout reste accessible au doigt sans défilement horizontal.
+
+En revanche, sois réaliste sur ce que le téléphone sait faire :
+
+- **Lecture, mixage et pads** : parfaitement utilisable en mobilité.
+- **Enregistrement d'un instrument** : possible, mais la latence des navigateurs mobiles n'est pas garantie. Pour enregistrer ta basse sérieusement, reste sur l'ordinateur.
+
+---
+
+## En cas de souci
+
+**« Accès au micro refusé »** — clique sur l'icône 🔒 dans la barre d'adresse de ton navigateur, autorise le micro, puis recharge la page.
+
+**« L'entrée audio est occupée par une autre application »** — ferme le logiciel qui utilise déjà ton interface (un DAW, une visio) et réessaie.
+
+**Le son est saturé** — baisse le gain sur ton interface audio, ou le volume des pistes. Loopywoo protège déjà la sortie contre la saturation, mais mieux vaut un signal propre à l'entrée.
+
+**Mes couches ne tombent pas juste** — c'est la latence de ta chaîne audio : règle la compensation dans les paramètres.
+
+**Tout est décalé et je ne m'en sors plus** — efface les quatre pistes avec les boutons **✕** : la boucle de référence est remise à zéro et tu repars proprement.

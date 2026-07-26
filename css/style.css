@@ -441,6 +441,9 @@ body[data-mode="quantifie"] .solo-libre { display: none !important; }
   flex-direction: column;
   align-items: center;
   gap: 0.5rem;
+  /* Sans cela, la colonne refuse de descendre sous la largeur minimale de
+     son contenu et la grille déborde de l'écran sur un petit téléphone. */
+  min-width: 0;
   transition: background 350ms, border-color 350ms, box-shadow 350ms;
 }
 
