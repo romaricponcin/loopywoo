@@ -9,6 +9,7 @@ import { Transport } from "./transport.js";
 import { PisteBoucle } from "./looper.js";
 import { BoiteARythmes } from "./drums.js";
 import { Metronome } from "./metronome.js";
+import { rendreMix, encoderWav, telecharger, nomFichier } from "./export-wav.js";
 
 const CIRCONFERENCE = 282.74; // 2π × r(45), voir style.css
 
@@ -44,6 +45,9 @@ const affichagePosition = document.getElementById("affichage-position");
 const numLatence = document.getElementById("num-latence");
 const chkMetronome = document.getElementById("chk-metronome");
 const chkDecompte = document.getElementById("chk-decompte");
+const btnExport = document.getElementById("btn-export");
+const rangeVolumeGeneral = document.getElementById("range-volume-general");
+const rangeVolumeMetronome = document.getElementById("range-volume-metronome");
 
 let pisteSelectionnee = 1;
 
@@ -96,6 +100,12 @@ function refletEtat(boucle) {
     .forEach((bouton) => {
       bouton.disabled = !boucle.vide;
     });
+  rafraichirExport();
+}
+
+/** L'export n'a de sens qu'avec au moins une piste audible. */
+function rafraichirExport() {
+  btnExport.disabled = !boucles.some((boucle) => !boucle.vide && !boucle.muet);
 }
 
 function selectionnerPiste(numero) {
@@ -199,6 +209,7 @@ elementsPistes.forEach((element) => {
     const muet = bouton.getAttribute("aria-pressed") !== "true";
     bouton.setAttribute("aria-pressed", String(muet));
     boucles[numero - 1]?.reglerMuet(muet);
+    rafraichirExport();
   });
 
   // Rapport de longueur par rapport à la boucle maîtresse
@@ -269,6 +280,10 @@ async function creerPistes() {
   batterie = new BoiteARythmes(moteur.contexte, moteur.busSortie);
   await batterie.precharger();
   metronome = new Metronome(moteur.contexte, transport, moteur.busSortie);
+
+  // Réglages mémorisés d'une session à l'autre
+  moteur.busSortie.gain.value = Number(rangeVolumeGeneral.value) / 100;
+  metronome.reglerVolume(Number(rangeVolumeMetronome.value) / 100);
   if (chkMetronome.checked) metronome.demarrer();
 
   boucles = [1, 2, 3, 4].map((numero) => {
@@ -407,6 +422,56 @@ document.querySelectorAll("[data-mesures]").forEach((bouton) => {
     synchroniserTransport();
   });
 });
+
+/* ═══════════════════════════════════════════════════════════════
+   Export WAV
+   ═══════════════════════════════════════════════════════════════ */
+
+btnExport.addEventListener("click", async () => {
+  const libelleInitial = btnExport.textContent;
+  btnExport.disabled = true;
+  btnExport.textContent = "Mixage en cours…";
+  try {
+    const mix = await rendreMix(boucles);
+    if (!mix) {
+      afficherMessageEntree("Rien à exporter : enregistre d'abord une boucle.", "erreur");
+      return;
+    }
+    telecharger(encoderWav(mix), nomFichier(transport.tempo));
+    afficherMessageEntree(
+      `Mix exporté : ${mix.duration.toFixed(1)} s. Bon groove ! 🎧`,
+      "succes"
+    );
+  } catch (erreur) {
+    afficherMessageEntree(`L'export a échoué (${erreur.name}).`, "erreur");
+  } finally {
+    btnExport.textContent = libelleInitial;
+    rafraichirExport();
+  }
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   Réglages persistés
+   ═══════════════════════════════════════════════════════════════ */
+
+rangeVolumeGeneral.addEventListener("input", () => {
+  const valeur = Number(rangeVolumeGeneral.value) / 100;
+  moteur.busSortie?.gain.setTargetAtTime(valeur, moteur.contexte.currentTime, 0.01);
+  localStorage.setItem("loopywoo-volume-general", rangeVolumeGeneral.value);
+});
+
+rangeVolumeMetronome.addEventListener("input", () => {
+  metronome?.reglerVolume(Number(rangeVolumeMetronome.value) / 100);
+  localStorage.setItem("loopywoo-volume-metronome", rangeVolumeMetronome.value);
+});
+
+for (const [cle, champ] of [
+  ["loopywoo-volume-general", rangeVolumeGeneral],
+  ["loopywoo-volume-metronome", rangeVolumeMetronome],
+]) {
+  const memorise = localStorage.getItem(cle);
+  if (memorise !== null) champ.value = memorise;
+}
 
 numLatence.addEventListener("change", () => {
   moteur.latenceMs = Number(numLatence.value) || 0;

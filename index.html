@@ -250,6 +250,15 @@
         <input type="number" id="num-latence" min="-200" max="200" step="1" value="0">
         <p class="parametres__aide">Décale les overdubs pour compenser la latence d'enregistrement de votre interface audio (entrée instrument uniquement — les pads, eux, sont toujours à l'heure).</p>
       </div>
+      <div class="parametres__champ">
+        <label for="range-volume-general">Volume général</label>
+        <input type="range" id="range-volume-general" min="0" max="100" value="100">
+        <p class="parametres__aide">N'affecte que l'écoute : l'export garde les niveaux des pistes.</p>
+      </div>
+      <div class="parametres__champ">
+        <label for="range-volume-metronome">Volume du métronome</label>
+        <input type="range" id="range-volume-metronome" min="0" max="100" value="50">
+      </div>
     </div>
   </aside>
 

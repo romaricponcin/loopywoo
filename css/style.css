@@ -756,6 +756,15 @@ body[data-mode="quantifie"] .solo-libre { display: none !important; }
   margin-bottom: 0.4rem;
 }
 
+.parametres__champ input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  min-height: var(--cible-tactile);
+  background: none;
+  border: none;
+  padding: 0;
+}
+
 .parametres__champ input,
 .parametres__champ select {
   font: inherit;

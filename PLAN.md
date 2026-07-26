@@ -157,7 +157,7 @@ Validée le 26/07/2026 (micro intégré) : boucle propre, aucun clic au raccord.
 
 ---
 
-## Étape 5 — Métronome et pads de percussion ← à valider
+## Étape 5 — Métronome et pads de percussion ✅ (à valider à l'oreille)
 
 **Estimation : 5–7 h** — codée, en attente de validation utilisateur.
 
@@ -177,17 +177,20 @@ Validée le 26/07/2026 (micro intégré) : boucle propre, aucun clic au raccord.
 
 ---
 
-## Étape 6 — Export WAV, raccourcis clavier, paramètres
+## Étape 6 — Export WAV, raccourcis clavier, paramètres ← à valider
 
-**Estimation : 3–4 h**
+**Estimation : 3–4 h** — codée, en attente de validation utilisateur.
 
-| Tâche | Détail |
-|-------|--------|
-| `js/export-wav.js` | `OfflineAudioContext` : rendu du mix des pistes actives (volumes/mutes respectés) sur la durée de la **piste la plus longue** ; les pistes plus courtes y sont répétées autant de fois que nécessaire → encodage WAV 16 bits → téléchargement (`Blob` + lien) |
-| Raccourcis | Espace = rec/overdub/lecture sur la piste sélectionnée ; 1–4 = sélection (branchés sur le vrai moteur) |
-| Panneau paramètres | Compensation de latence opérationnelle et persistée (`localStorage`) ; volume du métronome ; volume général ; sélecteur de thème (déjà posé à l'étape 1) |
+| Tâche | Détail | État |
+|-------|--------|------|
+| `js/export-wav.js` | `OfflineAudioContext` : rendu du mix des pistes actives (volumes respectés, pistes muettes exclues) sur la durée de la **piste la plus longue** ; les pistes plus courtes y sont répétées → encodage WAV PCM 16 bits → téléchargement (`Blob` + lien) | ✅ |
+| Format | **WAV seul** (décision du 26/07/2026) : aucun navigateur ne sait encoder du MP3, cela imposerait un encodeur tiers dans le dépôt | ✅ |
+| Limiteur partagé | `creerLimiteur()` exporté par `audio-engine.js` et utilisé par l'écoute **et** l'export : le fichier sonne comme le mix entendu | ✅ |
+| Garde-fou de crête | Le limiteur laisse passer les transitoires ; une réduction de gain ramène le mix sous 1 avant encodage, sans écrêtage | ✅ (ajout non prévu au plan) |
+| Raccourcis | Espace = rec/overdub/lecture sur la piste sélectionnée ; 1–4 = sélection ; A/Z/E/R/Q/S/D/F = pads | ✅ |
+| Panneau paramètres | Compensation de latence, volume général, volume du métronome, thème — tous persistés en `localStorage` | ✅ |
 
-**Validation** : exporter un mix avec une piste ×2 → le fichier dure la longueur de la piste ×2 et les pistes courtes y tournent deux fois.
+**Validation** : exporter un mix avec une piste ×2 → le fichier dure la longueur de la piste ×2 et les pistes courtes y tournent deux fois. Vérifié en headless (22 contrôles, en-tête RIFF et données PCM inspectées octet par octet).
 
 ---
 

@@ -5,6 +5,22 @@
    des navigateurs mobiles).
    ═══════════════════════════════════════════════════════════════ */
 
+/**
+ * Limiteur transparent de bout de chaîne. Empiler quatre pistes et des
+ * overdubs fait vite dépasser 0 dBFS ; il n'agit que sur les crêtes.
+ * Partagé par l'écoute et l'export, pour que le fichier sonne comme le mix.
+ * @param {BaseAudioContext} contexte
+ */
+export function creerLimiteur(contexte) {
+  const limiteur = contexte.createDynamicsCompressor();
+  limiteur.threshold.value = -3;
+  limiteur.knee.value = 6;
+  limiteur.ratio.value = 12;
+  limiteur.attack.value = 0.003;
+  limiteur.release.value = 0.15;
+  return limiteur;
+}
+
 export class MoteurAudio {
   constructor() {
     this.contexte = null;
@@ -35,16 +51,8 @@ export class MoteurAudio {
       await this.contexte.resume();
     }
     if (!this.busSortie) {
-      // Empiler quatre pistes et des overdubs fait vite dépasser 0 dBFS :
-      // un limiteur transparent évite la saturation numérique en bout de chaîne.
-      this.limiteur = this.contexte.createDynamicsCompressor();
-      this.limiteur.threshold.value = -3;
-      this.limiteur.knee.value = 6;
-      this.limiteur.ratio.value = 12;
-      this.limiteur.attack.value = 0.003;
-      this.limiteur.release.value = 0.15;
+      this.limiteur = creerLimiteur(this.contexte);
       this.limiteur.connect(this.contexte.destination);
-
       this.busSortie = this.contexte.createGain();
       this.busSortie.connect(this.limiteur);
     }
