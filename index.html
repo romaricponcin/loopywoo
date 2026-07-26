@@ -53,6 +53,17 @@
       <button type="button" class="btn btn--stop-general" id="btn-stop-general">■ Tout arrêter</button>
     </section>
 
+    <!-- ══ Départ d'enregistrement ══ -->
+    <section class="panneau panneau--depart" aria-labelledby="titre-depart">
+      <h2 class="panneau__titre" id="titre-depart">Départ d'enregistrement</h2>
+      <div class="depart" role="radiogroup" aria-label="Départ d'enregistrement">
+        <button type="button" class="btn btn--choix" data-depart="immediat" aria-checked="true">⏺ Immédiat</button>
+        <button type="button" class="btn btn--choix" data-depart="decompte" aria-checked="false">🥁 Après une mesure à vide</button>
+        <button type="button" class="btn btn--choix" data-depart="note" aria-checked="false">🎸 À la première note</button>
+      </div>
+      <p class="panneau__aide" id="depart-aide">Départ dès le clic.</p>
+    </section>
+
     <!-- ══ Pistes de boucle ══ -->
     <section class="pistes" aria-label="Pistes de boucle">
       <!-- Les 4 pistes sont générées par ce gabarit répété ; état initial : vide -->
@@ -198,11 +209,6 @@
           </div>
           <span class="metronome__longueur-unite">mesures</span>
         </div>
-        <label class="interrupteur solo-quantifie">
-          <input type="checkbox" id="chk-decompte" checked>
-          <span class="interrupteur__glissiere" aria-hidden="true"></span>
-          <span class="interrupteur__libelle">Décompte 1 mesure</span>
-        </label>
         <p class="metronome__note solo-libre">Mode libre : la première boucle donne le tempo. Joue, on s'occupe du reste.</p>
       </div>
     </section>
@@ -258,6 +264,11 @@
       <div class="parametres__champ">
         <label for="range-volume-metronome">Volume du métronome</label>
         <input type="range" id="range-volume-metronome" min="0" max="100" value="50">
+      </div>
+      <div class="parametres__champ">
+        <label for="range-seuil">Seuil de déclenchement (<span id="valeur-seuil">3</span> %)</label>
+        <input type="range" id="range-seuil" min="1" max="20" value="3">
+        <p class="parametres__aide">Niveau à partir duquel une note lance l'enregistrement. Baisse-le si Loopywoo ne t'entend pas, monte-le s'il part tout seul.</p>
       </div>
     </div>
   </aside>

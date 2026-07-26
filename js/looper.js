@@ -6,6 +6,8 @@
    ═══════════════════════════════════════════════════════════════ */
 
 const FONDU_SECONDES = 0.002; // micro-fondu anti-clic au raccord
+const PRE_ATTAQUE = 0.005; // gardé avant la note déclenchante, pour son attaque
+const ATTENTE_MAX = 60; // secondes d'attente d'une note avant d'abandonner
 
 export class PisteBoucle {
   /**
@@ -38,8 +40,11 @@ export class PisteBoucle {
     this.phaseDebut = 0;
     this.attenteSecondes = 0; // délai avant le début utile de la prise
     this.evenementsPads = []; // frappes journalisées pendant la prise
+    this.seuilDeclenchement = null; // non nul = on attend une note
+    this.dureeVisee = null;
 
     this.surChangementEtat = () => {};
+    this.surMessage = () => {};
   }
 
   get vide() {
@@ -96,11 +101,16 @@ export class PisteBoucle {
   /* ── Prises (enregistrement et overdub) ─────────────────────── */
 
   /**
-   * @param {number} [attenteImposee] délai avant le début utile de la prise,
-   *   en secondes (décompte du métronome). Ignoré si le transport tourne :
-   *   la prochaine frontière fait alors autorité.
+   * @param {object} [options]
+   * @param {number} [options.attente] délai avant le début utile, en secondes
+   *   (décompte du métronome).
+   * @param {number} [options.seuil] amplitude à partir de laquelle la prise
+   *   démarre (déclenchement à la première note). Exclusif avec `attente`.
+   *
+   * Si le transport tourne déjà, ces deux options sont ignorées : c'est la
+   * prochaine frontière de boucle qui commande, pour rester en place.
    */
-  enregistrer(attenteImposee = 0) {
+  enregistrer({ attente: attenteImposee = 0, seuil = null } = {}) {
     const frequence = this.moteur.contexte.sampleRate;
     const latence = this.moteur.latenceEchantillons;
 
@@ -117,16 +127,18 @@ export class PisteBoucle {
     // Si le transport tourne, la prise démarre à la prochaine frontière :
     // on capture tout de suite mais on ignore les échantillons d'attente.
     let attente = Math.max(0, attenteImposee);
+    let seuilRetenu = seuil;
     if (this.transport.demarre) {
       const frontiere = this.transport.prochaineFrontiere();
       attente = Math.max(0, frontiere - this.moteur.contexte.currentTime);
+      seuilRetenu = null; // la frontière prime : pas d'attente de note
       this.phaseDebut = this.transport.positionDans(dureeVisee, frontiere);
     } else {
       this.phaseDebut = 0;
     }
 
-    this._lancerPrise(dureeVisee, attente, frequence, latence);
-    this._changerEtat(attente > 0.01 ? "attente" : "rec");
+    this._lancerPrise(dureeVisee, attente, frequence, latence, seuilRetenu);
+    this._changerEtat(seuilRetenu !== null || attente > 0.01 ? "attente" : "rec");
   }
 
   overdub() {
@@ -143,20 +155,29 @@ export class PisteBoucle {
     this._changerEtat("overdub");
   }
 
-  _lancerPrise(dureeVisee, attente, frequence, latence) {
+  _lancerPrise(dureeVisee, attente, frequence, latence, seuil = null) {
     this.blocs = [];
     this.evenementsPads = [];
     this.echantillonsCollectes = 0;
     this.attenteSecondes = attente;
+    this.dureeVisee = dureeVisee;
+    this.seuilDeclenchement = seuil;
     this.echantillonsIgnores = Math.round(attente * frequence) + latence;
     this.echantillonsVises =
-      dureeVisee === null
-        ? null
+      dureeVisee === null || seuil !== null
+        ? null // en attente de note, la cible se calcule au déclenchement
         : Math.round(dureeVisee * frequence) + this.echantillonsIgnores;
 
     this.debutCapture = this.moteur.demarrerCapture((bloc) => {
+      const debutBloc = this.echantillonsCollectes;
       this.blocs.push(bloc);
       this.echantillonsCollectes += bloc.length;
+
+      if (this.seuilDeclenchement !== null) {
+        this._guetterNote(bloc, debutBloc, frequence);
+        return; // rien d'autre tant que la note n'est pas venue
+      }
+
       if (
         this.etat === "attente" &&
         this.echantillonsCollectes >= this.echantillonsIgnores
@@ -170,6 +191,44 @@ export class PisteBoucle {
         this.terminerPrise();
       }
     });
+  }
+
+  /** Cherche la première note au-dessus du seuil dans le bloc capturé. */
+  _guetterNote(bloc, debutBloc, frequence) {
+    for (let i = 0; i < bloc.length; i += 1) {
+      if (Math.abs(bloc[i]) >= this.seuilDeclenchement) {
+        this._declencherSurNote(debutBloc + i, frequence);
+        return;
+      }
+    }
+    if (this.echantillonsCollectes > ATTENTE_MAX * frequence) {
+      this.surMessage(
+        "Aucune note détectée après une minute — enregistrement annulé. Baisse le seuil dans les paramètres si besoin."
+      );
+      this.arreter();
+    }
+  }
+
+  /**
+   * La note est là : on fait comme si la prise avait commencé un rien
+   * avant elle, pour ne pas rogner l'attaque.
+   */
+  _declencherSurNote(indexNote, frequence) {
+    const latence = this.moteur.latenceEchantillons;
+    const preAttaque = Math.round(PRE_ATTAQUE * frequence);
+
+    this.seuilDeclenchement = null;
+    this.echantillonsIgnores = Math.max(0, indexNote - preAttaque);
+    // Instant réel de la note : la latence d'entrée l'a fait arriver en retard.
+    this.attenteSecondes = Math.max(
+      0,
+      (this.echantillonsIgnores - latence) / frequence
+    );
+    if (this.dureeVisee !== null) {
+      this.echantillonsVises =
+        Math.round(this.dureeVisee * frequence) + this.echantillonsIgnores;
+    }
+    this._changerEtat("rec");
   }
 
   terminerPrise() {
@@ -199,8 +258,12 @@ export class PisteBoucle {
       this.tampon = prise;
       if (!this.transport.demarre) {
         // Première boucle du projet : elle devient la référence. L'index 0
-        // du tampon correspond au clic (la latence a déjà été ôtée).
-        this.transport.definirMaitresse(this.tampon.duration, this.debutCapture);
+        // du tampon correspond au début utile de la prise — après le
+        // décompte ou la note déclenchante, latence d'entrée déjà ôtée.
+        this.transport.definirMaitresse(
+          this.tampon.duration,
+          this.debutCapture + this.attenteSecondes
+        );
       }
     }
 
@@ -343,6 +406,7 @@ export class PisteBoucle {
       this.evenementsPads = [];
       this.echantillonsVises = null;
       this.echantillonsIgnores = 0;
+      this.seuilDeclenchement = null;
       if (etaitOverdub) this.tamponAvantOverdub = null; // rien à annuler
       if (this.vide) return this._changerEtat("vide");
     }
@@ -360,6 +424,7 @@ export class PisteBoucle {
     this.echantillonsCollectes = 0;
     this.echantillonsIgnores = 0;
     this.echantillonsVises = null;
+    this.seuilDeclenchement = null;
     this._changerEtat("vide");
   }
 
@@ -377,6 +442,8 @@ export class PisteBoucle {
   /** Progression [0, 1] pour l'anneau SVG. */
   progression() {
     if (this.etat === "attente") {
+      // En attente d'une note, la durée est inconnue : anneau au repos.
+      if (this.seuilDeclenchement !== null) return 0;
       return this.echantillonsIgnores
         ? Math.min(1, this.echantillonsCollectes / this.echantillonsIgnores)
         : 0;

@@ -403,6 +403,26 @@ body[data-mode="quantifie"] .solo-libre { display: none !important; }
   font-weight: 600;
 }
 
+/* ── Départ d'enregistrement ─────────────────────────────────── */
+
+.depart {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.depart .btn--choix {
+  flex: 1 1 auto;
+  min-height: var(--cible-tactile);
+}
+
+.panneau__aide {
+  margin: 0.5rem 0 0;
+  font-size: 0.78rem;
+  font-style: italic;
+  color: var(--texte-secondaire);
+}
+
 /* ── Pistes ──────────────────────────────────────────────────── */
 
 .pistes {

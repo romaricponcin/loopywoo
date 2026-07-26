@@ -44,7 +44,9 @@ const affichageLongueur = document.getElementById("affichage-longueur");
 const affichagePosition = document.getElementById("affichage-position");
 const numLatence = document.getElementById("num-latence");
 const chkMetronome = document.getElementById("chk-metronome");
-const chkDecompte = document.getElementById("chk-decompte");
+const departAide = document.getElementById("depart-aide");
+const rangeSeuil = document.getElementById("range-seuil");
+const valeurSeuil = document.getElementById("valeur-seuil");
 const btnExport = document.getElementById("btn-export");
 const rangeVolumeGeneral = document.getElementById("range-volume-general");
 const rangeVolumeMetronome = document.getElementById("range-volume-metronome");
@@ -88,7 +90,9 @@ function refletEtat(boucle) {
   const element = elementPiste(boucle.numero);
   element.dataset.etat = boucle.etat;
   element.querySelector(".piste__etat-libelle").textContent =
-    LIBELLES_ETAT[boucle.etat];
+    boucle.etat === "attente" && boucle.seuilDeclenchement !== null
+      ? "Joue quand tu veux"
+      : LIBELLES_ETAT[boucle.etat];
   if (boucle.etat === "vide") {
     element.querySelector(".piste__anneau-progression").style.strokeDashoffset =
       CIRCONFERENCE;
@@ -134,28 +138,40 @@ function libererEnregistreur(sauf) {
 }
 
 /**
- * Décompte d'une mesure avant la toute première boucle : on attend le
- * début de la prochaine mesure du métronome, puis une mesure pleine.
- * Dès qu'une boucle maîtresse existe, c'est sa frontière qui commande.
+ * Options de départ de la toute première boucle. Dès qu'une boucle
+ * maîtresse existe, c'est sa frontière qui commande et ces réglages
+ * sont ignorés (le looper les écarte de lui-même).
  */
-function attenteDecompte(boucle) {
-  if (!boucle.vide || transport.demarre) return 0;
-  if (transport.mode !== "quantifie" || !chkDecompte.checked) return 0;
-  if (!metronome.actif) {
-    metronome.demarrer();
-    chkMetronome.checked = true;
+function optionsDepart() {
+  const mode = document.querySelector('[data-depart][aria-checked="true"]')
+    .dataset.depart;
+
+  if (mode === "note") {
+    return { seuil: Number(rangeSeuil.value) / 100 };
   }
-  const dureeMesure = (60 / transport.tempo) * transport.signature;
-  return Math.max(
-    0,
-    metronome.prochaineMesure() + dureeMesure - moteur.contexte.currentTime
-  );
+
+  if (mode === "decompte") {
+    // On attend le début de la prochaine mesure, puis une mesure pleine.
+    if (!metronome.actif) {
+      metronome.demarrer();
+      chkMetronome.checked = true;
+    }
+    const dureeMesure = (60 / transport.tempo) * transport.signature;
+    return {
+      attente: Math.max(
+        0,
+        metronome.prochaineMesure() + dureeMesure - moteur.contexte.currentTime
+      ),
+    };
+  }
+
+  return {};
 }
 
 function declencherPiste(numero) {
   const boucle = boucles[numero - 1];
   libererEnregistreur(boucle);
-  if (boucle.etat === "vide") boucle.enregistrer(attenteDecompte(boucle));
+  if (boucle.etat === "vide") boucle.enregistrer(optionsDepart());
   else boucle.basculer();
 }
 
@@ -297,6 +313,7 @@ async function creerPistes() {
         appliquerTempo(estimation, false);
       }
     };
+    boucle.surMessage = (texte) => afficherMessageEntree(texte, "erreur");
     const curseur = elementPiste(numero).querySelector(".piste__volume");
     boucle.reglerVolume(Number(curseur.value) / 100);
     refletEtat(boucle); // undo grisé, rapports actifs tant que la piste est vide
@@ -376,6 +393,42 @@ function appliquerTempo(bpm, propager = true) {
     synchroniserTransport();
     metronome?.reinitialiser();
   }
+}
+
+/* ── Départ d'enregistrement ─────────────────────────────────── */
+
+const AIDES_DEPART = {
+  immediat: "Départ dès le clic.",
+  decompte:
+    "Une mesure de métronome à vide donne le tempo, puis l'enregistrement part sur le premier temps.",
+  note: "Clique, puis joue : l'enregistrement démarre sur ta première note, attaque comprise.",
+};
+
+document.querySelectorAll("[data-depart]").forEach((bouton) => {
+  bouton.addEventListener("click", () => {
+    document
+      .querySelectorAll("[data-depart]")
+      .forEach((b) => b.setAttribute("aria-checked", "false"));
+    bouton.setAttribute("aria-checked", "true");
+    departAide.textContent = AIDES_DEPART[bouton.dataset.depart];
+    localStorage.setItem("loopywoo-depart", bouton.dataset.depart);
+  });
+});
+
+const departMemorise = localStorage.getItem("loopywoo-depart");
+if (departMemorise && AIDES_DEPART[departMemorise]) {
+  document.querySelector(`[data-depart="${departMemorise}"]`)?.click();
+}
+
+rangeSeuil.addEventListener("input", () => {
+  valeurSeuil.textContent = rangeSeuil.value;
+  localStorage.setItem("loopywoo-seuil", rangeSeuil.value);
+});
+
+const seuilMemorise = localStorage.getItem("loopywoo-seuil");
+if (seuilMemorise !== null) {
+  rangeSeuil.value = seuilMemorise;
+  valeurSeuil.textContent = seuilMemorise;
 }
 
 chkMetronome.addEventListener("change", () => {

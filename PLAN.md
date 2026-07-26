@@ -177,6 +177,24 @@ Validée le 26/07/2026 (micro intégré) : boucle propre, aucun clic au raccord.
 
 ---
 
+## Étape 6 bis — Départ d'enregistrement (demande du 26/07/2026)
+
+**Estimation : 1–2 h** — codée, en attente de validation utilisateur.
+
+Trois façons de lancer la première boucle, choisies dans un sélecteur dédié (réglage persisté) :
+
+| Mode | Comportement |
+|------|--------------|
+| **Immédiat** | Départ dès le clic (comportement d'origine). |
+| **Après une mesure à vide** | Le métronome s'allume si besoin, donne une mesure pleine à partir de la prochaine, puis l'enregistrement part sur le premier temps. Remplace l'ancienne case à cocher « Décompte », trop discrète. |
+| **À la première note** | La piste attend (« Joue quand tu veux »), scrute le flux capté et démarre au premier échantillon dépassant le seuil, en gardant **5 ms avant la note** pour ne pas rogner l'attaque. Détection dans les blocs capturés, donc précise à l'échantillon. Abandon automatique après 60 s sans note. Seuil réglable dans les paramètres (1–20 %, défaut 3 %). |
+
+Dès qu'une boucle maîtresse existe, ces réglages sont ignorés : la prochaine frontière commande, pour que tout reste en place.
+
+**Correction au passage** : l'origine du transport était fixée à l'instant du clic au lieu du début utile de la prise. Sans conséquence avec le décompte (décalage d'un nombre entier de mesures), mais faux avec le déclenchement à la note — la grille du métronome aurait été décalée d'un temps arbitraire.
+
+---
+
 ## Étape 6 — Export WAV, raccourcis clavier, paramètres ← à valider
 
 **Estimation : 3–4 h** — codée, en attente de validation utilisateur.
