@@ -114,7 +114,9 @@ Validée le 26/07/2026 avec le micro intégré (interface audio USB à confirmer
 
 ---
 
-## Étape 3 — Transport + enregistrement/lecture d'une seule boucle ← en cours
+## Étape 3 — Transport + enregistrement/lecture d'une seule boucle ✅
+
+Validée le 26/07/2026 (micro intégré) : boucle propre, aucun clic au raccord.
 
 **Estimation : 5–7 h** — cœur technique du projet.
 
@@ -134,23 +136,24 @@ Validée le 26/07/2026 avec le micro intégré (interface audio USB à confirmer
 
 ---
 
-## Étape 4 — 4 pistes, overdub, undo, synchronisation
+## Étape 4 — 4 pistes, overdub, undo, synchronisation ← à valider
 
-**Estimation : 5–8 h**
+**Estimation : 4–6 h** — codée, en attente de validation utilisateur.
 
-| Tâche | Détail |
-|-------|--------|
-| Généralisation | Les 4 pistes instancient `PisteBoucle` ; volume et mute par piste (`GainNode`) |
-| Boucle maîtresse | Première boucle = durée de référence (transport) ; les suivantes contraintes à ×½ / ×1 / ×2 |
-| Synchronisation | Démarrages/arrêts quantifiés via `prochaineFrontiere()` ; toutes les lectures partagent l'origine du transport |
-| Overdub | Mixage du nouveau passage sur le buffer existant (addition des échantillons) |
-| Undo | Sauvegarde buffer **+ journal percussion** avant chaque overdub, restauration au ↶ (1 niveau) |
-| Compensation de latence | Décalage des échantillons **instrument** de l'offset réglé en ms |
-| Stop général | Arrêt de toutes les pistes (fin de mesure ou immédiat) |
+| Tâche | Détail | État |
+|-------|--------|------|
+| Généralisation | Les 4 pistes instancient `PisteBoucle` ; volume et mute par piste (`GainNode`) | ✅ étape 3 |
+| Boucle maîtresse | Première boucle = durée de référence (transport) ; les suivantes en ×½ / ×1 / ×2 | ✅ |
+| Synchronisation | Départ quantifié à `prochaineFrontiere()` (état « attente ») ; toutes les lectures partagent l'origine du transport | ✅ |
+| Overdub | Mixage du nouveau passage sur le buffer existant (addition des échantillons) | ✅ |
+| Undo | Sauvegarde du buffer avant chaque overdub, restauration au ↶ (1 niveau) | ✅ (journal percussion : étape 5) |
+| Compensation de latence | Décalage des échantillons **instrument** de l'offset réglé en ms | ✅ |
+| Stop général | Arrêt immédiat de toutes les pistes | ✅ |
+| Limiteur de sortie | `DynamicsCompressorNode` en bout de chaîne : empiler 4 pistes et des overdubs dépasse vite 0 dBFS | ✅ (ajout non prévu au plan) |
 
 **Validation** : basse piste 1, ligne en ×2 piste 2, overdub piste 1, undo, mute/volume — tout reste calé après plusieurs minutes.
 
-**Point de vigilance** : dérive temporelle — tous les calages passent par le transport, jamais `setTimeout`.
+**Point de vigilance** : dérive temporelle — tous les calages passent par le transport, jamais `setTimeout`. Les fermetures de prise se font au compte d'échantillons.
 
 ---
 

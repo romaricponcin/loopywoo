@@ -45,9 +45,19 @@ export class Transport {
 
   /** Position dans la boucle maîtresse, en secondes [0, dureeMaitresse). */
   positionCourante() {
-    if (!this.demarre) return 0;
-    const ecoule = this.contexte.currentTime - this.origine;
-    return ((ecoule % this.dureeMaitresse) + this.dureeMaitresse) % this.dureeMaitresse;
+    return this.positionDans(this.dureeMaitresse);
+  }
+
+  /**
+   * Position dans un cycle de durée quelconque (piste en ×½ ou ×2),
+   * mesurée depuis l'origine commune.
+   * @param {number} duree
+   * @param {number} [temps] instant évalué, par défaut maintenant
+   */
+  positionDans(duree, temps = this.contexte.currentTime) {
+    if (!this.demarre || !duree) return 0;
+    const ecoule = temps - this.origine;
+    return ((ecoule % duree) + duree) % duree;
   }
 
   /** currentTime de la prochaine frontière de boucle maîtresse. */

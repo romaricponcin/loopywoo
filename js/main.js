@@ -12,6 +12,7 @@ const CIRCONFERENCE = 282.74; // 2π × r(45), voir style.css
 
 const LIBELLES_ETAT = {
   vide: "Vide",
+  attente: "Au prochain tour…",
   rec: "Enregistrement",
   overdub: "Overdub",
   lecture: "Lecture",
@@ -82,6 +83,13 @@ function refletEtat(boucle) {
     element.querySelector(".piste__anneau-progression").style.strokeDashoffset =
       CIRCONFERENCE;
   }
+  element.querySelector(".piste__undo").disabled = !boucle.peutAnnuler;
+  // Le rapport ne se change qu'avant d'enregistrer.
+  element
+    .querySelectorAll(".piste__longueur .btn--choix")
+    .forEach((bouton) => {
+      bouton.disabled = !boucle.vide;
+    });
 }
 
 function selectionnerPiste(numero) {
@@ -105,10 +113,8 @@ function exigerAudio() {
 
 /** Une seule piste enregistre à la fois : on ferme celle en cours. */
 function libererEnregistreur(sauf) {
-  const enCours = boucles.find(
-    (boucle) => boucle.etat === "rec" && boucle !== sauf
-  );
-  if (enCours) enCours.terminerEnregistrement();
+  const enCours = boucles.find((boucle) => boucle.enPrise && boucle !== sauf);
+  if (enCours) enCours.terminerPrise();
 }
 
 /* Quand tout est effacé, le projet repart d'une page blanche. */
@@ -138,6 +144,13 @@ elementsPistes.forEach((element) => {
     boucles[numero - 1].arreter();
   });
 
+  element.querySelector(".piste__undo").addEventListener("click", (evt) => {
+    evt.stopPropagation();
+    selectionnerPiste(numero);
+    if (!exigerAudio()) return;
+    boucles[numero - 1].annuler();
+  });
+
   element.querySelector(".piste__effacer").addEventListener("click", (evt) => {
     evt.stopPropagation();
     selectionnerPiste(numero);
@@ -158,13 +171,16 @@ elementsPistes.forEach((element) => {
     boucles[numero - 1]?.reglerMuet(muet);
   });
 
-  // Rapports ×½ / ×1 / ×2 : sélection visuelle seulement (étape 4)
+  // Rapport de longueur par rapport à la boucle maîtresse
   element.querySelectorAll(".piste__longueur .btn--choix").forEach((bouton) => {
-    bouton.addEventListener("click", () => {
+    bouton.addEventListener("click", (evt) => {
+      evt.stopPropagation();
+      selectionnerPiste(numero);
       element
         .querySelectorAll(".piste__longueur .btn--choix")
         .forEach((b) => b.setAttribute("aria-checked", "false"));
       bouton.setAttribute("aria-checked", "true");
+      boucles[numero - 1]?.reglerRapport(Number(bouton.dataset.rapport));
     });
   });
 });
@@ -232,6 +248,7 @@ function creerPistes() {
     };
     const curseur = elementPiste(numero).querySelector(".piste__volume");
     boucle.reglerVolume(Number(curseur.value) / 100);
+    refletEtat(boucle); // undo grisé, rapports actifs tant que la piste est vide
     return boucle;
   });
 }

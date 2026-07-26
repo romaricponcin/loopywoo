@@ -520,6 +520,16 @@ body[data-mode="quantifie"] .solo-libre { display: none !important; }
 
 /* Couleurs selon l'état de la piste */
 
+/* En attente de la prochaine frontière de boucle */
+.piste[data-etat="attente"] .piste__pastille {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 45%, transparent);
+  animation: pulsation 0.4s ease-in-out infinite;
+}
+.piste[data-etat="attente"] .piste__anneau-progression { stroke: var(--accent); }
+.piste[data-etat="attente"] .piste__etat-libelle { color: var(--accent); }
+
 .piste[data-etat="rec"] .piste__pastille {
   border-color: var(--rec);
   color: var(--rec);

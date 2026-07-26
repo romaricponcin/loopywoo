@@ -15,6 +15,7 @@ export class MoteurAudio {
     this.gainMonitoring = null;
 
     this.busSortie = null; // les pistes s'y branchent
+    this.limiteur = null; // protection anti-saturation en bout de chaîne
     this.puitsSilencieux = null; // maintient le worklet dans le graphe
     this.noeudEnregistreur = null;
     this.surBlocCapture = null; // consommateur courant de la capture
@@ -34,8 +35,18 @@ export class MoteurAudio {
       await this.contexte.resume();
     }
     if (!this.busSortie) {
+      // Empiler quatre pistes et des overdubs fait vite dépasser 0 dBFS :
+      // un limiteur transparent évite la saturation numérique en bout de chaîne.
+      this.limiteur = this.contexte.createDynamicsCompressor();
+      this.limiteur.threshold.value = -3;
+      this.limiteur.knee.value = 6;
+      this.limiteur.ratio.value = 12;
+      this.limiteur.attack.value = 0.003;
+      this.limiteur.release.value = 0.15;
+      this.limiteur.connect(this.contexte.destination);
+
       this.busSortie = this.contexte.createGain();
-      this.busSortie.connect(this.contexte.destination);
+      this.busSortie.connect(this.limiteur);
     }
     if (!this.puitsSilencieux) {
       this.puitsSilencieux = this.contexte.createGain();

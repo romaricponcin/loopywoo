@@ -1,10 +1,11 @@
 /* ═══════════════════════════════════════════════════════════════
-   Loopywoo — pistes de boucle (étape 3)
+   Loopywoo — pistes de boucle (étapes 3 et 4)
    PisteBoucle est cliente du transport : elle ne connaît pas d'autre
-   horloge que lui. Overdub, undo et rapports ×½/×2 : étape 4.
+   horloge que lui. Toutes les durées sont calculées en échantillons,
+   ce qui rend les fermetures exactes et interdit toute dérive.
    ═══════════════════════════════════════════════════════════════ */
 
-const FONDU_SECONDES = 0.002; // micro-fondu anti-clic aux extrémités
+const FONDU_SECONDES = 0.002; // micro-fondu anti-clic au raccord
 
 export class PisteBoucle {
   /**
@@ -17,9 +18,11 @@ export class PisteBoucle {
     this.moteur = moteur;
     this.transport = transport;
 
-    this.etat = "vide"; // vide | rec | lecture | stop
+    this.etat = "vide"; // vide | attente | rec | overdub | lecture | stop
     this.tampon = null;
+    this.tamponAvantOverdub = null; // un niveau d'undo
     this.source = null;
+    this.rapport = 1; // ×½, ×1 ou ×2 par rapport à la boucle maîtresse
 
     this.gain = moteur.contexte.createGain();
     this.gain.connect(moteur.busSortie);
@@ -29,8 +32,9 @@ export class PisteBoucle {
 
     this.blocs = [];
     this.echantillonsCollectes = 0;
+    this.echantillonsIgnores = 0; // attente de frontière + latence d'entrée
     this.echantillonsVises = null;
-    this.debutCapture = 0;
+    this.phaseDebut = 0;
 
     this.surChangementEtat = () => {};
   }
@@ -41,6 +45,14 @@ export class PisteBoucle {
 
   get duree() {
     return this.tampon ? this.tampon.duration : 0;
+  }
+
+  get enPrise() {
+    return this.etat === "attente" || this.etat === "rec" || this.etat === "overdub";
+  }
+
+  get peutAnnuler() {
+    return this.tamponAvantOverdub !== null;
   }
 
   _changerEtat(etat) {
@@ -65,91 +77,160 @@ export class PisteBoucle {
     this._appliquerGain();
   }
 
-  /* ── Enregistrement ─────────────────────────────────────────── */
+  reglerRapport(rapport) {
+    if (this.vide) this.rapport = rapport;
+  }
 
-  /** Action principale du gros bouton : dépend de l'état courant. */
+  /* ── Bouton principal ───────────────────────────────────────── */
+
   basculer() {
-    if (this.etat === "rec") return this.terminerEnregistrement();
-    if (this.etat === "lecture") return this.arreter();
+    if (this.enPrise) return this.terminerPrise();
+    if (this.etat === "lecture") return this.overdub();
     if (this.etat === "stop") return this.lire();
     return this.enregistrer();
   }
 
-  enregistrer() {
-    this.blocs = [];
-    this.echantillonsCollectes = 0;
+  /* ── Prises (enregistrement et overdub) ─────────────────────── */
 
+  enregistrer() {
     const frequence = this.moteur.contexte.sampleRate;
     const latence = this.moteur.latenceEchantillons;
 
-    // En quantifié — ou calé sur une maîtresse existante — la durée est
-    // connue d'avance : la fermeture se fait au compte d'échantillons,
-    // donc à l'échantillon près (aucun setTimeout dans la boucle).
+    // Durée visée : imposée par la maîtresse (au rapport près) ou par le
+    // mode quantifié. En mode libre sans maîtresse, c'est l'utilisateur
+    // qui ferme la boucle.
     let dureeVisee = null;
     if (this.transport.demarre) {
-      dureeVisee = this.transport.dureeMaitresse;
+      dureeVisee = this.transport.dureeMaitresse * this.rapport;
     } else if (this.transport.mode === "quantifie") {
       dureeVisee = this.transport.dureeQuantifiee;
     }
+
+    // Si le transport tourne, la prise démarre à la prochaine frontière :
+    // on capture tout de suite mais on ignore les échantillons d'attente.
+    let attente = 0;
+    if (this.transport.demarre) {
+      const frontiere = this.transport.prochaineFrontiere();
+      attente = Math.max(0, frontiere - this.moteur.contexte.currentTime);
+      this.phaseDebut = this.transport.positionDans(dureeVisee, frontiere);
+    } else {
+      this.phaseDebut = 0;
+    }
+
+    this._lancerPrise(dureeVisee, attente, frequence, latence);
+    this._changerEtat(attente > 0.01 ? "attente" : "rec");
+  }
+
+  overdub() {
+    if (this.vide) return;
+    const frequence = this.moteur.contexte.sampleRate;
+    const latence = this.moteur.latenceEchantillons;
+
+    // Sauvegarde pour l'undo, puis prise d'un cycle complet à partir
+    // d'ici : en bouclant, elle couvre exactement toute la boucle.
+    this.tamponAvantOverdub = this._copierTampon(this.tampon);
+    this.phaseDebut = this.transport.positionDans(this.duree);
+
+    this._lancerPrise(this.duree, 0, frequence, latence);
+    this._changerEtat("overdub");
+  }
+
+  _lancerPrise(dureeVisee, attente, frequence, latence) {
+    this.blocs = [];
+    this.echantillonsCollectes = 0;
+    this.echantillonsIgnores = Math.round(attente * frequence) + latence;
     this.echantillonsVises =
-      dureeVisee === null ? null : Math.round(dureeVisee * frequence) + latence;
+      dureeVisee === null
+        ? null
+        : Math.round(dureeVisee * frequence) + this.echantillonsIgnores;
 
     this.debutCapture = this.moteur.demarrerCapture((bloc) => {
       this.blocs.push(bloc);
       this.echantillonsCollectes += bloc.length;
       if (
+        this.etat === "attente" &&
+        this.echantillonsCollectes >= this.echantillonsIgnores
+      ) {
+        this._changerEtat("rec");
+      }
+      if (
         this.echantillonsVises !== null &&
         this.echantillonsCollectes >= this.echantillonsVises
       ) {
-        this.terminerEnregistrement();
+        this.terminerPrise();
       }
     });
-
-    // Si une boucle maîtresse existe, l'enregistrement part de la position
-    // courante : on mémorise la phase pour recoller le tampon au bon endroit.
-    this.phaseDebut = this.transport.demarre ? this.transport.positionCourante() : 0;
-
-    this._changerEtat("rec");
   }
 
-  terminerEnregistrement() {
-    if (this.etat !== "rec") return;
+  terminerPrise() {
+    if (!this.enPrise) return;
+    const etaitOverdub = this.etat === "overdub";
     this.moteur.arreterCapture();
 
     const frequence = this.moteur.contexte.sampleRate;
-    const latence = this.moteur.latenceEchantillons;
 
     const dureeVisee =
       this.echantillonsVises !== null
-        ? (this.echantillonsVises - latence) / frequence
-        : this.moteur.contexte.currentTime - this.debutCapture;
+        ? (this.echantillonsVises - this.echantillonsIgnores) / frequence
+        : this.moteur.contexte.currentTime -
+          this.debutCapture -
+          this.echantillonsIgnores / frequence;
 
     const longueur = Math.max(1, Math.round(dureeVisee * frequence));
+    const rotation = Math.round(this.phaseDebut * frequence) % longueur;
+    const prise = this._assembler(longueur, this.echantillonsIgnores, rotation);
 
-    // Si le transport tournait déjà, l'enregistrement a commencé en cours
-    // de boucle : on fait tourner le tampon pour que son index 0 corresponde
-    // à la position 0 de la boucle maîtresse.
-    const rotation = this.transport.demarre
-      ? Math.round(this.phaseDebut * frequence) % longueur
-      : 0;
-    this.tampon = this._assembler(longueur, latence, rotation);
-
-    if (!this.transport.demarre) {
-      // Première boucle : elle devient la référence du projet. L'index 0 du
-      // tampon correspond au clic de l'utilisateur (la latence d'entrée a
-      // déjà été ôtée), donc l'origine du transport est ce clic.
-      this.transport.definirMaitresse(this.tampon.duration, this.debutCapture);
+    if (etaitOverdub) {
+      this._melanger(this.tampon, prise);
+    } else {
+      this.tampon = prise;
+      if (!this.transport.demarre) {
+        // Première boucle du projet : elle devient la référence. L'index 0
+        // du tampon correspond au clic (la latence a déjà été ôtée).
+        this.transport.definirMaitresse(this.tampon.duration, this.debutCapture);
+      }
     }
 
     this.echantillonsVises = null;
+    this.echantillonsIgnores = 0;
     this.blocs = [];
     this.lire();
   }
 
+  /** Annule le dernier overdub (un seul niveau). */
+  annuler() {
+    if (!this.peutAnnuler) return;
+    this.tampon = this.tamponAvantOverdub;
+    this.tamponAvantOverdub = null;
+    if (this.etat === "lecture") this.lire();
+    else this.surChangementEtat(this);
+  }
+
+  /* ── Fabrication des tampons ────────────────────────────────── */
+
+  _copierTampon(source) {
+    const copie = this.moteur.contexte.createBuffer(
+      1,
+      source.length,
+      source.sampleRate
+    );
+    copie.getChannelData(0).set(source.getChannelData(0));
+    return copie;
+  }
+
+  /** Ajoute la prise au tampon existant (overdub). */
+  _melanger(tampon, prise) {
+    const base = tampon.getChannelData(0);
+    const ajout = prise.getChannelData(0);
+    const n = Math.min(base.length, ajout.length);
+    for (let i = 0; i < n; i += 1) base[i] += ajout[i];
+  }
+
   /**
    * Concatène les blocs capturés en un AudioBuffer d'exactement
-   * `longueur` échantillons : saute la latence d'entrée (`decalage`)
-   * et place l'échantillon capturé k à l'index (rotation + k) % longueur.
+   * `longueur` échantillons : saute `decalage` échantillons de tête
+   * (attente de frontière + latence d'entrée) et place l'échantillon
+   * capturé k à l'index (rotation + k) % longueur.
    */
   _assembler(longueur, decalage, rotation = 0) {
     const contexte = this.moteur.contexte;
@@ -159,7 +240,7 @@ export class PisteBoucle {
     let indexSource = 0; // position absolue dans le flux capturé
     for (const bloc of this.blocs) {
       for (let i = 0; i < bloc.length; i += 1) {
-        const k = indexSource + i - decalage; // index dans la prise, latence ôtée
+        const k = indexSource + i - decalage; // index dans la prise utile
         if (k >= 0 && k < longueur) sortie[(rotation + k) % longueur] = bloc[i];
       }
       indexSource += bloc.length;
@@ -197,11 +278,9 @@ export class PisteBoucle {
     source.loop = true;
     source.connect(this.gain);
 
-    // Phase : on entre dans la boucle là où en est le transport, pour
-    // rester calé même si le démarrage arrive quelques ms en retard.
-    const position = this.transport.demarre
-      ? this.transport.positionCourante() % this.tampon.duration
-      : 0;
+    // On entre dans la boucle là où en est le transport : la piste reste
+    // calée même si le démarrage arrive quelques millisecondes en retard.
+    const position = this.transport.positionDans(this.tampon.duration);
     source.start(contexte.currentTime, position);
 
     this.source = source;
@@ -209,16 +288,28 @@ export class PisteBoucle {
   }
 
   arreter() {
+    if (this.enPrise) {
+      // Une prise interrompue avant terme ne laisse rien derrière elle.
+      const etaitOverdub = this.etat === "overdub";
+      this.moteur.arreterCapture();
+      this.blocs = [];
+      this.echantillonsVises = null;
+      this.echantillonsIgnores = 0;
+      if (etaitOverdub) this.tamponAvantOverdub = null; // rien à annuler
+      if (this.vide) return this._changerEtat("vide");
+    }
     this._arreterSource();
     if (!this.vide) this._changerEtat("stop");
   }
 
   effacer() {
-    if (this.etat === "rec") this.moteur.arreterCapture();
+    if (this.enPrise) this.moteur.arreterCapture();
     this._arreterSource();
     this.tampon = null;
+    this.tamponAvantOverdub = null;
     this.blocs = [];
     this.echantillonsCollectes = 0;
+    this.echantillonsIgnores = 0;
     this.echantillonsVises = null;
     this._changerEtat("vide");
   }
@@ -236,12 +327,19 @@ export class PisteBoucle {
 
   /** Progression [0, 1] pour l'anneau SVG. */
   progression() {
-    if (this.etat === "rec") {
-      if (this.echantillonsVises === null) return 0; // durée libre : inconnue
-      return Math.min(1, this.echantillonsCollectes / this.echantillonsVises);
+    if (this.etat === "attente") {
+      return this.echantillonsIgnores
+        ? Math.min(1, this.echantillonsCollectes / this.echantillonsIgnores)
+        : 0;
     }
-    if (this.etat === "lecture" && this.tampon && this.transport.demarre) {
-      return (this.transport.positionCourante() % this.tampon.duration) / this.tampon.duration;
+    if (this.etat === "rec" || this.etat === "overdub") {
+      if (this.echantillonsVises === null) return 0; // durée libre : inconnue
+      const utile = this.echantillonsCollectes - this.echantillonsIgnores;
+      const total = this.echantillonsVises - this.echantillonsIgnores;
+      return Math.min(1, Math.max(0, utile / total));
+    }
+    if (this.etat === "lecture" && this.tampon) {
+      return this.transport.positionDans(this.tampon.duration) / this.tampon.duration;
     }
     return 0;
   }
