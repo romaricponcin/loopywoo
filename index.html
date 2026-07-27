@@ -115,6 +115,7 @@
         <div class="piste__reglages">
           <input type="range" class="piste__volume" min="0" max="100" value="80" aria-label="Volume piste 1">
           <button type="button" class="btn btn--petit piste__mute" aria-pressed="false" aria-label="Muet">M</button>
+          <button type="button" class="btn btn--petit piste__solo" aria-pressed="false" aria-label="Solo">S</button>
         </div>
         <div class="piste__longueur" role="radiogroup" aria-label="Longueur relative">
           <button type="button" class="btn btn--choix" data-rapport="0.5" aria-checked="false">×½</button>
@@ -143,6 +144,7 @@
         <div class="piste__reglages">
           <input type="range" class="piste__volume" min="0" max="100" value="80" aria-label="Volume piste 2">
           <button type="button" class="btn btn--petit piste__mute" aria-pressed="false" aria-label="Muet">M</button>
+          <button type="button" class="btn btn--petit piste__solo" aria-pressed="false" aria-label="Solo">S</button>
         </div>
         <div class="piste__longueur" role="radiogroup" aria-label="Longueur relative">
           <button type="button" class="btn btn--choix" data-rapport="0.5" aria-checked="false">×½</button>
@@ -171,6 +173,7 @@
         <div class="piste__reglages">
           <input type="range" class="piste__volume" min="0" max="100" value="80" aria-label="Volume piste 3">
           <button type="button" class="btn btn--petit piste__mute" aria-pressed="false" aria-label="Muet">M</button>
+          <button type="button" class="btn btn--petit piste__solo" aria-pressed="false" aria-label="Solo">S</button>
         </div>
         <div class="piste__longueur" role="radiogroup" aria-label="Longueur relative">
           <button type="button" class="btn btn--choix" data-rapport="0.5" aria-checked="false">×½</button>
@@ -199,6 +202,7 @@
         <div class="piste__reglages">
           <input type="range" class="piste__volume" min="0" max="100" value="80" aria-label="Volume piste 4">
           <button type="button" class="btn btn--petit piste__mute" aria-pressed="false" aria-label="Muet">M</button>
+          <button type="button" class="btn btn--petit piste__solo" aria-pressed="false" aria-label="Solo">S</button>
         </div>
         <div class="piste__longueur" role="radiogroup" aria-label="Longueur relative">
           <button type="button" class="btn btn--choix" data-rapport="0.5" aria-checked="false">×½</button>
@@ -248,10 +252,10 @@
         <button type="button" class="pad" data-son="snare"><span class="pad__nom">Snare</span><kbd class="pad__touche">Z</kbd></button>
         <button type="button" class="pad" data-son="hihat-ferme"><span class="pad__nom">Hi-hat fermé</span><kbd class="pad__touche">E</kbd></button>
         <button type="button" class="pad" data-son="hihat-ouvert"><span class="pad__nom">Hi-hat ouvert</span><kbd class="pad__touche">R</kbd></button>
-        <button type="button" class="pad" data-son="clap"><span class="pad__nom">Clap</span><kbd class="pad__touche">Q</kbd></button>
-        <button type="button" class="pad" data-son="shaker"><span class="pad__nom">Shaker</span><kbd class="pad__touche">S</kbd></button>
-        <button type="button" class="pad" data-son="tom"><span class="pad__nom">Tom</span><kbd class="pad__touche">D</kbd></button>
-        <button type="button" class="pad" data-son="cowbell"><span class="pad__nom">Cowbell</span><kbd class="pad__touche">F</kbd></button>
+        <button type="button" class="pad" data-son="clap"><span class="pad__nom">Clap</span><kbd class="pad__touche">W</kbd></button>
+        <button type="button" class="pad" data-son="shaker"><span class="pad__nom">Shaker</span><kbd class="pad__touche">X</kbd></button>
+        <button type="button" class="pad" data-son="tom"><span class="pad__nom">Tom</span><kbd class="pad__touche">C</kbd></button>
+        <button type="button" class="pad" data-son="cowbell"><span class="pad__nom">Cowbell</span><kbd class="pad__touche">V</kbd></button>
       </div>
     </section>
 
@@ -312,7 +316,8 @@
   </aside>
 
   <footer class="pied">
-    <p>Espace = groove sur la piste sélectionnée · Touches 1–4 = choisir sa piste · A/Z/E/R/Q/S/D/F = percussions</p>
+    <p>1–4 choisir la piste · Espace enregistrer/lire/overdub · Échap stop · S solo · M muet<br>
+       Percussions : A Z E R (rangée du haut) · W X C V (rangée du bas)</p>
   </footer>
 
   <script type="module" src="js/main.js"></script>

@@ -120,7 +120,7 @@ function refletEtat(boucle) {
 
 /** L'export n'a de sens qu'avec au moins une piste audible. */
 function rafraichirExport() {
-  btnExport.disabled = !boucles.some((boucle) => !boucle.vide && !boucle.muet);
+  btnExport.disabled = !boucles.some((boucle) => boucle.audible);
 }
 
 function selectionnerPiste(numero) {
@@ -186,6 +186,39 @@ function declencherPiste(numero) {
   else boucle.basculer();
 }
 
+/* ── Muet et solo ────────────────────────────────────────────── */
+
+/**
+ * Le solo change ce qu'on entend sur toutes les pistes, pas seulement
+ * sur celle qu'on vient de toucher : on recalcule tout à chaque fois.
+ */
+function rafraichirEcoute() {
+  boucles.forEach((boucle) => {
+    boucle.rafraichirGain();
+    const element = elementPiste(boucle.numero);
+    element.classList.toggle("piste--etouffee", !boucle.vide && !boucle.sonore);
+    element
+      .querySelector(".piste__mute")
+      .setAttribute("aria-pressed", String(boucle.muet));
+    element
+      .querySelector(".piste__solo")
+      .setAttribute("aria-pressed", String(boucle.solo));
+  });
+  rafraichirExport();
+}
+
+function basculerMuet(numero) {
+  const boucle = boucles[numero - 1];
+  boucle.reglerMuet(!boucle.muet);
+  rafraichirEcoute();
+}
+
+function basculerSolo(numero) {
+  const boucle = boucles[numero - 1];
+  boucle.reglerSolo(!boucle.solo);
+  rafraichirEcoute();
+}
+
 /* Quand tout est effacé, le projet repart d'une page blanche. */
 function reinitialiserSiVide() {
   if (transport && boucles.every((boucle) => boucle.vide)) {
@@ -223,6 +256,7 @@ elementsPistes.forEach((element) => {
     selectionnerPiste(numero);
     if (!exigerAudio()) return;
     boucles[numero - 1].effacer();
+    rafraichirEcoute();
     reinitialiserSiVide();
   });
 
@@ -232,11 +266,16 @@ elementsPistes.forEach((element) => {
 
   element.querySelector(".piste__mute").addEventListener("click", (evt) => {
     evt.stopPropagation();
-    const bouton = evt.currentTarget;
-    const muet = bouton.getAttribute("aria-pressed") !== "true";
-    bouton.setAttribute("aria-pressed", String(muet));
-    boucles[numero - 1]?.reglerMuet(muet);
-    rafraichirExport();
+    selectionnerPiste(numero);
+    if (!exigerAudio()) return;
+    basculerMuet(numero);
+  });
+
+  element.querySelector(".piste__solo").addEventListener("click", (evt) => {
+    evt.stopPropagation();
+    selectionnerPiste(numero);
+    if (!exigerAudio()) return;
+    basculerSolo(numero);
   });
 
   // Rapport de longueur par rapport à la boucle maîtresse
@@ -429,6 +468,7 @@ async function creerPistes() {
       }
     };
     boucle.surMessage = (texte) => afficherMessageEntree(texte, "erreur");
+    boucle.soloActifQuelquePart = () => boucles.some((autre) => autre.solo);
     const curseur = elementPiste(numero).querySelector(".piste__volume");
     boucle.reglerVolume(Number(curseur.value) / 100);
     refletEtat(boucle); // undo grisé, rapports actifs tant que la piste est vide
@@ -783,15 +823,30 @@ if (latenceMemorisee !== null) {
    Pads (flash visuel — synthèse à l'étape 5)
    ═══════════════════════════════════════════════════════════════ */
 
+/**
+ * Les percussions occupent deux rangées entières du clavier, la rangée
+ * du milieu restant libre pour les commandes de piste (S et M y sont).
+ * Sur un clavier français, A Z E R et W X C V sont bien l'une au-dessus
+ * de l'autre : la grille des pads se retrouve sous les doigts.
+ */
 const TOUCHES_PADS = {
   a: "kick",
   z: "snare",
   e: "hihat-ferme",
   r: "hihat-ouvert",
-  q: "clap",
-  s: "shaker",
-  d: "tom",
-  f: "cowbell",
+  w: "clap",
+  x: "shaker",
+  c: "tom",
+  v: "cowbell",
+};
+
+/**
+ * Sélection de piste par position physique de la touche : sur un clavier
+ * français, la rangée du haut donne « & é " ' » et non « 1 2 3 4 ».
+ */
+const PISTE_PAR_TOUCHE = {
+  Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4,
+  Numpad1: 1, Numpad2: 2, Numpad3: 3, Numpad4: 4,
 };
 
 function flasherPad(pad) {
@@ -824,18 +879,38 @@ document.addEventListener("keydown", (evt) => {
   if (cible instanceof HTMLInputElement || cible instanceof HTMLSelectElement) {
     return; // ne pas voler les touches des champs de saisie
   }
+  if (evt.ctrlKey || evt.altKey || evt.metaKey) return; // raccourcis du navigateur
 
-  const touche = evt.key.toLowerCase();
-
-  if (["1", "2", "3", "4"].includes(touche)) {
-    selectionnerPiste(Number(touche));
+  const piste = PISTE_PAR_TOUCHE[evt.code];
+  if (piste) {
+    selectionnerPiste(piste);
     return;
   }
+
+  const touche = evt.key.toLowerCase();
 
   if (touche === " ") {
     evt.preventDefault();
     if (!exigerAudio()) return;
     declencherPiste(pisteSelectionnee);
+    return;
+  }
+
+  if (evt.key === "Escape") {
+    if (!exigerAudio()) return;
+    boucles[pisteSelectionnee - 1].arreter();
+    return;
+  }
+
+  if (touche === "s") {
+    if (!exigerAudio()) return;
+    basculerSolo(pisteSelectionnee);
+    return;
+  }
+
+  if (touche === "m") {
+    if (!exigerAudio()) return;
+    basculerMuet(pisteSelectionnee);
     return;
   }
 

@@ -31,6 +31,10 @@ export class PisteBoucle {
     this.gain.connect(moteur.busSortie);
     this.volume = 0.8;
     this.muet = false;
+    this.solo = false;
+    // Dès qu'une piste est en solo, les autres se taisent : la piste ne peut
+    // pas le savoir seule, l'orchestrateur lui fournit la réponse.
+    this.soloActifQuelquePart = () => false;
     this._appliquerGain();
 
     this.blocs = [];
@@ -68,11 +72,26 @@ export class PisteBoucle {
     this.surChangementEtat(this);
   }
 
+  /** Le solo l'emporte sur le mute : c'est la règle partout ailleurs. */
+  get sonore() {
+    return this.soloActifQuelquePart() ? this.solo : !this.muet;
+  }
+
+  /** Piste que l'on entend réellement — sert aussi à l'export. */
+  get audible() {
+    return !this.vide && this.sonore;
+  }
+
   _appliquerGain() {
-    const cible = this.muet ? 0 : this.volume;
+    const cible = this.sonore ? this.volume : 0;
     const maintenant = this.moteur.contexte.currentTime;
     this.gain.gain.cancelScheduledValues(maintenant);
     this.gain.gain.setTargetAtTime(cible, maintenant, 0.01);
+  }
+
+  /** À rappeler quand le solo d'une autre piste change la donne. */
+  rafraichirGain() {
+    this._appliquerGain();
   }
 
   reglerVolume(valeur) {
@@ -82,6 +101,11 @@ export class PisteBoucle {
 
   reglerMuet(muet) {
     this.muet = muet;
+    this._appliquerGain();
+  }
+
+  reglerSolo(solo) {
+    this.solo = solo;
     this._appliquerGain();
   }
 
@@ -425,6 +449,10 @@ export class PisteBoucle {
     this.echantillonsIgnores = 0;
     this.echantillonsVises = null;
     this.seuilDeclenchement = null;
+    // Une piste vide ne doit pas continuer d'étouffer les autres par son solo.
+    this.solo = false;
+    this.muet = false;
+    this._appliquerGain();
     this._changerEtat("vide");
   }
 

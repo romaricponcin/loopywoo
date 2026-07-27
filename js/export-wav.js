@@ -8,12 +8,13 @@
 import { creerLimiteur } from "./audio-engine.js";
 
 /**
- * Rend le mix des pistes actives dans un AudioBuffer.
+ * Rend le mix des pistes que l'on entend dans un AudioBuffer : on exporte
+ * ce qui sort des enceintes, mutes et solos compris.
  * @param {import("./looper.js").PisteBoucle[]} boucles
  * @returns {Promise<AudioBuffer|null>} null s'il n'y a rien à exporter
  */
 export async function rendreMix(boucles) {
-  const actives = boucles.filter((boucle) => !boucle.vide && !boucle.muet);
+  const actives = boucles.filter((boucle) => boucle.audible);
   if (actives.length === 0) return null;
 
   const frequence = actives[0].tampon.sampleRate;

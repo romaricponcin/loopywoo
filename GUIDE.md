@@ -103,8 +103,11 @@ Le gros bouton enchaîne les états à chaque clic : **vide → enregistrement �
 - **■** arrête la piste (elle garde son contenu, reclique sur le gros bouton pour la relancer).
 - **↶** annule le dernier overdub. Grisé quand il n'y a rien à annuler.
 - **✕** efface complètement la piste.
-- Le **curseur** règle son volume, **M** la rend muette.
+- Le **curseur** règle son volume.
+- **M** rend la piste muette. **S** la met en solo : dès qu'une piste est en solo, on n'entend qu'elle, et les autres s'affichent en grisé pour que tu voies pourquoi elles se taisent. Plusieurs pistes peuvent être en solo à la fois, et le solo l'emporte sur le mute — comme partout ailleurs en audio.
 - **×½ / ×1 / ×2** définit sa longueur par rapport à la première boucle. À choisir **avant** d'enregistrer : les boutons se verrouillent ensuite, et se rouvrent si tu effaces la piste.
+
+> L'export suit ce que tu entends : si une piste est en solo, c'est elle seule qui part dans le fichier WAV.
 
 > La première boucle enregistrée sert de référence à toutes les autres. Pour repartir de zéro, efface les quatre pistes.
 
@@ -114,7 +117,7 @@ Le gros bouton enchaîne les états à chaque clic : **vide → enregistrement �
 
 ![Pads de percussion](docs/captures/pads.png)
 
-Huit percussions, jouables à la souris, au doigt sur téléphone, ou au clavier avec les touches indiquées sur chaque pad (**A Z E R** pour la rangée du haut, **Q S D F** pour celle du bas).
+Huit percussions, jouables à la souris, au doigt sur téléphone, ou au clavier avec les touches indiquées sur chaque pad : **A Z E R** pour la rangée du haut, **W X C V** pour celle du bas. Sur un clavier français ces deux rangées sont l'une au-dessus de l'autre, la grille des pads tombe donc naturellement sous les doigts. La rangée du milieu reste libre pour les commandes de piste.
 
 Frappe-les pendant un enregistrement ou un overdub : elles entrent dans la boucle exactement là où tu les as jouées. Contrairement à ta basse, les pads ne passent pas par l'entrée audio, donc ils ne subissent aucune latence — ils tombent toujours juste.
 
@@ -135,11 +138,17 @@ Quelques précisions utiles :
 
 ## 8. Les raccourcis clavier
 
+Le clavier est organisé en deux familles : la **rangée du milieu** commande la piste sélectionnée, les **deux autres rangées** jouent les percussions.
+
 | Touche | Effet |
 |--------|-------|
-| **Espace** | Fait avancer la piste sélectionnée (enregistrer, lire, overdub…) |
-| **1 à 4** | Choisit la piste active |
-| **A Z E R Q S D F** | Déclenche les huit percussions |
+| **1 à 4** | Choisit la piste active (rangée du haut ou pavé numérique) |
+| **Espace** | Fait avancer la piste sélectionnée : enregistrer, lire, overdub… |
+| **Échap** | Arrête la piste sélectionnée |
+| **S** | Solo de la piste sélectionnée |
+| **M** | Muet sur la piste sélectionnée |
+| **A Z E R** | Kick, snare, hi-hat fermé, hi-hat ouvert |
+| **W X C V** | Clap, shaker, tom, cowbell |
 
 La piste sélectionnée est celle qui a un contour coloré.
 

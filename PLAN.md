@@ -177,23 +177,13 @@ Validée le 26/07/2026 (micro intégré) : boucle propre, aucun clic au raccord.
 
 ---
 
-## Étape 6 quater — Assistant de mesure de latence (demande du 27/07/2026)
+## Étape 6 quinquies — Solo et clavier réorganisé (demande du 27/07/2026)
 
-**Estimation : 2–3 h** — codé, en attente de validation utilisateur.
+Bouton **S** à côté de **M** sur chaque piste : le solo l'emporte sur le mute, plusieurs solos se cumulent, les pistes silencieuses s'affichent en grisé, et l'export suit ce qu'on entend. Effacer une piste remet son solo à zéro.
 
-La revue prévoyait un auto-calibrage par boucle acoustique (émettre un clic, le capter en entrée). **Cette approche ne marche pas pour une basse branchée en direct** : le clic sort au casque, il n'entre jamais dans l'instrument. Retenu à la place :
+Clavier réorganisé en deux familles : rangée du milieu pour les commandes de piste (**S** solo, **M** muet, **Échap** stop), rangées du haut et du bas pour les percussions (**A Z E R** / **W X C V**, l'une au-dessus de l'autre sur un clavier français). La sélection de piste est lue sur `event.code` et non `event.key` : sur AZERTY la rangée du haut produit « & é " ' », elle ne marchait qu'au pavé numérique.
 
-| Approche | Détail |
-|----------|--------|
-| **Estimation du navigateur** | `baseLatency`, `outputLatency` et la latence annoncée par le périphérique d'entrée. Instantanée, affichée comme indicative — elle ignore une partie du trajet réel. |
-| **Mesure en jouant** (fait foi) | 4 clics graves de décompte puis 8 clics aigus ; l'utilisateur joue une note sur chacun. On détecte les attaques dans le signal capté et on compare à la grille. |
-| Statistique | **Médiane** des écarts, pas moyenne : une note ratée ne fausse pas le résultat. L'écart absolu médian sert d'indicateur de fiabilité affiché à l'utilisateur. |
-| Justesse de la mesure | L'écart mesuré vaut sortie + entrée + calage de l'instrumentiste sur ce qu'il entend — c'est exactement la compensation à appliquer, pas seulement la latence matérielle. |
-| Robustesse | Notes manquantes tolérées, refus explicite de conclure sous 3 notes exploitables, détection au seuil relatif à la crête (peu importe qu'on joue fort ou doux). |
-
-**Vérifié** : 14 contrôles sur signaux à décalage connu — latences de 0 à 90 ms retrouvées à 0,6 ms près, jeu imprécis à ±15 ms ramené à la bonne médiane, notes manquantes tolérées, refus de conclure sur une seule note.
-
-**Validation** : mesurer avec la basse branchée sur l'interface USB, appliquer, puis vérifier qu'un overdub tombe juste.
+**Corrigé au passage** : `.accordeur { display: flex }` l'emportait sur l'attribut `hidden`, le cadre de l'accordeur restait déplié en permanence.
 
 ---
 
@@ -293,6 +283,6 @@ Dès qu'une boucle maîtresse existe, ces réglages sont ignorés : la prochaine
 
 ## Après v1 (hors périmètre)
 
-- ~~**v1.1 — Auto-calibrage de latence**~~ → **livré le 27/07/2026**, sous une forme mieux adaptée à un instrument branché en direct (voir l'étape 6 quater).
+- **v1.1 — Auto-calibrage de latence** : émettre un clic en sortie, le capter en entrée, mesurer l'écart, proposer automatiquement l'offset de compensation.
 - **v1.1 — Thèmes supplémentaires** : Jazz (bleu nuit/laiton, feutré), Électro (néons sur fond sombre, ambiance grille), Reggae/Dub (vert/jaune/rouge, détendu). Le système de variables CSS de l'étape 1 doit les rendre possibles **sans toucher au HTML ni au JS** (vérifié lors de la revue de l'étape 1).
 - **Remplacement des sons synthétisés par des samples WAV** dans `samples/` (l'API `jouer(nom, temps)` est prévue pour).
