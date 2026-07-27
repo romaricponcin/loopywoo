@@ -967,6 +967,46 @@ body[data-mode="quantifie"] .solo-libre { display: none !important; }
   margin: 0.4rem 0 0;
 }
 
+/* ── Assistant de mesure de latence ──────────────────────────── */
+
+.latence {
+  margin-top: 0.7rem;
+  padding-top: 0.7rem;
+  border-top: 1px dashed var(--bordure);
+}
+
+.latence__estimation,
+.latence__consigne,
+.latence__detail {
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem;
+  color: var(--texte-secondaire);
+}
+
+.latence__consigne {
+  font-style: italic;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.latence__bouton {
+  width: 100%;
+}
+
+.latence__resultat {
+  margin-top: 0.6rem;
+}
+
+.latence__valeur {
+  margin: 0 0 0.2rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.latence__resultat .btn {
+  width: 100%;
+}
+
 /* ── Pied de page ────────────────────────────────────────────── */
 
 .pied {

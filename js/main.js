@@ -8,7 +8,12 @@ import { MoteurAudio } from "./audio-engine.js";
 import { Transport } from "./transport.js";
 import { PisteBoucle } from "./looper.js";
 import { BoiteARythmes } from "./drums.js";
-import { Metronome } from "./metronome.js";
+import { Metronome, jouerClic } from "./metronome.js";
+import {
+  estimerLatenceNavigateur,
+  detecterAttaques,
+  mesurerDecalage,
+} from "./latence.js";
 import { rendreMix, encoderWav, telecharger, nomFichier } from "./export-wav.js";
 import {
   detecterFrequence,
@@ -444,6 +449,7 @@ btnActiverAudio.addEventListener("click", async () => {
   }
   await creerPistes();
   await remplirPeripheriques();
+  afficherEstimationNavigateur();
   if (accordeurOuvert()) reinitialiserAccordeur();
   btnActiverAudio.hidden = true;
   selectPeriph.disabled = false;
@@ -640,6 +646,131 @@ for (const [cle, champ] of [
 numLatence.addEventListener("change", () => {
   moteur.latenceMs = Number(numLatence.value) || 0;
   localStorage.setItem("loopywoo-latence", String(moteur.latenceMs));
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   Assistant de mesure de la latence
+   ═══════════════════════════════════════════════════════════════ */
+
+const btnMesurerLatence = document.getElementById("btn-mesurer-latence");
+const btnAppliquerLatence = document.getElementById("btn-appliquer-latence");
+const latenceEstimation = document.getElementById("latence-estimation");
+const latenceConsigne = document.getElementById("latence-consigne");
+const latenceResultat = document.getElementById("latence-resultat");
+const latenceValeur = document.getElementById("latence-valeur");
+const latenceDetail = document.getElementById("latence-detail");
+
+const TEMPO_MESURE = 100; // BPM : assez lent pour être joué sans effort
+const CLICS_DECOMPTE = 4;
+const CLICS_MESURES = 8;
+
+let latenceMesuree = null;
+
+function afficherEstimationNavigateur() {
+  if (!moteur.actif) return;
+  const { entree, sortie, traitement, total } = estimerLatenceNavigateur(
+    moteur.contexte,
+    moteur.flux
+  );
+  latenceEstimation.textContent =
+    `Estimation du navigateur : ${total.toFixed(0)} ms ` +
+    `(entrée ${entree.toFixed(0)}, sortie ${sortie.toFixed(0)}, traitement ${traitement.toFixed(1)}). ` +
+    `Indicative — la mesure en jouant fait foi.`;
+}
+
+async function mesurerLatence() {
+  if (!moteur.actif) {
+    latenceConsigne.hidden = false;
+    latenceConsigne.textContent = "Active d'abord l'entrée audio.";
+    return;
+  }
+  if (boucles.some((boucle) => boucle.enPrise)) {
+    latenceConsigne.hidden = false;
+    latenceConsigne.textContent = "Termine l'enregistrement en cours avant de mesurer.";
+    return;
+  }
+
+  btnMesurerLatence.disabled = true;
+  latenceResultat.hidden = true;
+  latenceConsigne.hidden = false;
+
+  const contexte = moteur.contexte;
+  const frequence = contexte.sampleRate;
+  const intervalle = 60 / TEMPO_MESURE;
+  const depart = contexte.currentTime + 0.5;
+
+  // Décompte puis clics à jouer. Le métronome habituel est laissé de côté :
+  // l'assistant a besoin d'une grille à lui, indépendante du transport.
+  const clicsMesures = [];
+  for (let i = 0; i < CLICS_DECOMPTE + CLICS_MESURES; i += 1) {
+    const temps = depart + i * intervalle;
+    const aJouer = i >= CLICS_DECOMPTE;
+    // Les clics à jouer sont les aigus : le décompte reste sourd, on
+    // entend clairement le moment où il faut attaquer.
+    jouerClic(contexte, moteur.busSortie, temps, aJouer);
+    if (aJouer) clicsMesures.push(temps);
+  }
+
+  const blocs = [];
+  const debutCapture = moteur.demarrerCapture((bloc) => blocs.push(bloc));
+
+  latenceConsigne.textContent =
+    "Au casque : 4 clics graves de décompte, puis joue une note franche " +
+    "sur chacun des 8 clics aigus.";
+
+  const fin = clicsMesures[clicsMesures.length - 1] + 0.6;
+  await new Promise((resoudre) =>
+    setTimeout(resoudre, Math.max(0, (fin - contexte.currentTime) * 1000))
+  );
+  moteur.arreterCapture();
+
+  // Concaténation des blocs capturés
+  const total = blocs.reduce((somme, bloc) => somme + bloc.length, 0);
+  const signal = new Float32Array(total);
+  let position = 0;
+  for (const bloc of blocs) {
+    signal.set(bloc, position);
+    position += bloc.length;
+  }
+
+  const attaques = detecterAttaques(signal, frequence);
+  const resultat = mesurerDecalage(attaques, clicsMesures, debutCapture, frequence);
+
+  btnMesurerLatence.disabled = false;
+  latenceConsigne.hidden = true;
+
+  if (!resultat) {
+    latenceConsigne.hidden = false;
+    latenceConsigne.textContent =
+      attaques.length === 0
+        ? "Aucune note entendue. Vérifie le vumètre et joue plus franchement."
+        : "Notes trop éparpillées pour conclure. Réessaie en jouant bien sur chaque clic.";
+    return;
+  }
+
+  latenceMesuree = Math.round(resultat.latenceMs);
+  latenceResultat.hidden = false;
+  latenceValeur.textContent = `Latence mesurée : ${latenceMesuree} ms`;
+
+  const fiable = resultat.dispersionMs <= 12 && resultat.retenues >= 6;
+  latenceDetail.textContent =
+    `${resultat.retenues} notes sur ${resultat.attendues} exploitées, ` +
+    `dispersion ±${resultat.dispersionMs.toFixed(0)} ms. ` +
+    (fiable
+      ? "Mesure fiable."
+      : "Mesure dispersée : refais un essai en te calant bien sur les clics.");
+}
+
+btnMesurerLatence.addEventListener("click", mesurerLatence);
+
+btnAppliquerLatence.addEventListener("click", () => {
+  if (latenceMesuree === null) return;
+  numLatence.value = String(latenceMesuree);
+  moteur.latenceMs = latenceMesuree;
+  localStorage.setItem("loopywoo-latence", String(latenceMesuree));
+  latenceResultat.hidden = true;
+  latenceConsigne.hidden = false;
+  latenceConsigne.textContent = `Compensation réglée sur ${latenceMesuree} ms. ✅`;
 });
 
 const latenceMemorisee = localStorage.getItem("loopywoo-latence");

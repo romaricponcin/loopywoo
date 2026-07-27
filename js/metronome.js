@@ -9,6 +9,26 @@
 const PERIODE_REVEIL = 25; // ms entre deux passages du planificateur
 const AVANCE = 0.12; // secondes de clics planifiés d'avance
 
+/**
+ * Clic court : sinus bref, plus aigu sur les temps accentués.
+ * Partagé par le métronome et l'assistant de latence, pour que le repère
+ * sonore soit exactement le même dans les deux cas.
+ */
+export function jouerClic(contexte, destination, temps, accentue = false) {
+  const osc = contexte.createOscillator();
+  osc.type = "sine";
+  osc.frequency.value = accentue ? 1600 : 1000;
+
+  const enveloppe = contexte.createGain();
+  enveloppe.gain.setValueAtTime(0.0001, temps);
+  enveloppe.gain.exponentialRampToValueAtTime(accentue ? 1 : 0.6, temps + 0.002);
+  enveloppe.gain.exponentialRampToValueAtTime(0.0001, temps + 0.05);
+
+  osc.connect(enveloppe).connect(destination);
+  osc.start(temps);
+  osc.stop(temps + 0.06);
+}
+
 export class Metronome {
   /**
    * @param {AudioContext} contexte
@@ -86,19 +106,7 @@ export class Metronome {
     this.prochainTemps = n;
   }
 
-  /** Clic court : sinus bref, plus aigu sur le premier temps. */
   _clic(temps, accentue) {
-    const osc = this.contexte.createOscillator();
-    osc.type = "sine";
-    osc.frequency.value = accentue ? 1600 : 1000;
-
-    const enveloppe = this.contexte.createGain();
-    enveloppe.gain.setValueAtTime(0.0001, temps);
-    enveloppe.gain.exponentialRampToValueAtTime(accentue ? 1 : 0.6, temps + 0.002);
-    enveloppe.gain.exponentialRampToValueAtTime(0.0001, temps + 0.05);
-
-    osc.connect(enveloppe).connect(this.gain);
-    osc.start(temps);
-    osc.stop(temps + 0.06);
+    jouerClic(this.contexte, this.gain, temps, accentue);
   }
 }

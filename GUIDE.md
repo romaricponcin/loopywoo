@@ -153,7 +153,18 @@ Le bouton **⚙** en haut à droite ouvre les paramètres. Tout ce que tu y règ
 
 **Thème** — deux ambiances au choix, *Funk / Soul* (chaleureuse) et *Rock* (sombre). Purement décoratif : la disposition ne change pas.
 
-**Compensation de latence (ms)** — c'est le réglage important si tu joues sur une interface USB. Ta basse met quelques millisecondes à arriver dans l'ordinateur, ce qui peut décaler tes couches successives. Si tes overdubs sonnent systématiquement en retard, monte cette valeur (essaie 20, puis 40). Elle ne s'applique qu'à l'instrument — les pads sont déjà à l'heure.
+**Compensation de latence (ms)** — c'est le réglage important si tu joues sur une interface USB. Ta basse met quelques millisecondes à arriver dans l'ordinateur, ce qui peut décaler tes couches successives. Elle ne s'applique qu'à l'instrument — les pads sont déjà à l'heure.
+
+Plutôt que de chercher la bonne valeur à l'oreille, utilise le bouton **🎯 Mesurer en jouant** juste en dessous :
+
+1. **Mets ton casque** (sinon les clics repartent dans le micro et faussent tout).
+2. Clique sur le bouton. Tu entends **4 clics graves** de décompte.
+3. Sur les **8 clics aigus** suivants, joue une note franche à chaque fois, en te calant du mieux que tu peux.
+4. Loopywoo compare tes attaques à la grille et affiche la latence mesurée, avec sa dispersion. **Applique cette valeur** si la mesure est annoncée fiable.
+
+C'est bien plus précis que l'oreille : l'écart est mesuré au millième de seconde sur chaque note, et Loopywoo retient la valeur médiane pour qu'une note ratée ne fausse pas le résultat. Si la dispersion dépasse une douzaine de millisecondes, refais un essai en te calant mieux sur les clics.
+
+Une ligne au-dessus donne aussi l'**estimation du navigateur** (entrée, sortie, traitement). Elle est instantanée mais seulement indicative : elle ignore une partie du trajet réel du signal. La mesure en jouant fait foi, car elle inclut tout, y compris la façon dont tu te cales sur ce que tu entends.
 
 **Volume général** — pour ton écoute uniquement, sans effet sur l'export.
 
@@ -192,7 +203,9 @@ En revanche, sois réaliste sur ce que le téléphone sait faire :
 
 **Le son est saturé** — baisse le gain sur ton interface audio, ou le volume des pistes. Loopywoo protège déjà la sortie contre la saturation, mais mieux vaut un signal propre à l'entrée.
 
-**Mes couches ne tombent pas juste** — c'est la latence de ta chaîne audio : règle la compensation dans les paramètres.
+**Mes couches ne tombent pas juste** — c'est la latence de ta chaîne audio. Ouvre les paramètres et lance **🎯 Mesurer en jouant** : Loopywoo trouve la bonne valeur à ta place.
+
+**La mesure de latence ne trouve rien** — joue plus franchement, une note bien nette sur chaque clic aigu, et vérifie que le vumètre réagit. Si Loopywoo dit que les notes sont trop éparpillées, c'est que le calage sur les clics était trop irrégulier : recommence en te concentrant sur le décompte.
 
 **Tout est décalé et je ne m'en sors plus** — efface les quatre pistes avec les boutons **✕** : la boucle de référence est remise à zéro et tu repars proprement.
 

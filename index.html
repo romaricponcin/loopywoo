@@ -282,6 +282,17 @@
         <label for="num-latence">Compensation de latence (ms)</label>
         <input type="number" id="num-latence" min="-200" max="200" step="1" value="0">
         <p class="parametres__aide">Décale les overdubs pour compenser la latence d'enregistrement de votre interface audio (entrée instrument uniquement — les pads, eux, sont toujours à l'heure).</p>
+
+        <div class="latence">
+          <p class="latence__estimation" id="latence-estimation">Estimation du navigateur : indisponible tant que l'entrée audio n'est pas activée.</p>
+          <button type="button" class="btn btn--choix latence__bouton" id="btn-mesurer-latence">🎯 Mesurer en jouant</button>
+          <p class="latence__consigne" id="latence-consigne" hidden></p>
+          <div class="latence__resultat" id="latence-resultat" hidden>
+            <p class="latence__valeur" id="latence-valeur"></p>
+            <p class="latence__detail" id="latence-detail"></p>
+            <button type="button" class="btn btn--choix" id="btn-appliquer-latence">Appliquer cette valeur</button>
+          </div>
+        </div>
       </div>
       <div class="parametres__champ">
         <label for="range-volume-general">Volume général</label>
