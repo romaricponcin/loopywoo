@@ -5,7 +5,26 @@
    États piste : vide · rec (rouge) · overdub (orange) · lecture (vert)
    ═══════════════════════════════════════════════════════════════ */
 
-/* ── Thème Funk/Soul (défaut) : chaud et vintage ─────────────── */
+/* ═══════════════════════════════════════════════════════════════
+   LES AMBIANCES
+
+   Chaque thème redéfinit le même jeu de variables — rien d'autre. Le
+   HTML et le JavaScript ne savent pas quel thème est actif, et la
+   disposition ne bouge jamais.
+
+   Règle intangible : quel que soit l'habillage, les états de piste
+   restent lisibles au premier coup d'œil. Le rouge reste un rouge, le
+   vert un vert ; seule leur teinte s'accorde à la palette.
+
+   Repères communs à tous les thèmes :
+     --fond-page   fond du document (peut être un dégradé)
+     --fond        surfaces creusées (vumètre, jauge, anneau)
+     --relief-*    matière des boutons, pastilles et pads
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Funk / Soul — crème, orange brûlé, moutarde ─────────────────
+   Une pochette soul des années 70 : chaud, bombé, généreusement
+   arrondi. C'est le thème par défaut, le plus accueillant.          */
 
 body[data-theme="funk"] {
   color-scheme: light;
@@ -14,35 +33,40 @@ body[data-theme="funk"] {
   --casse-titre: none;
   --espacement-titre: 0.02em;
 
-  --fond: #f6ecd8;
-  --fond-panneau: #fdf6e7;
-  --fond-relief: #efdfc0;
-  --bordure: #d8c299;
+  --fond-page: linear-gradient(172deg, #f9efdc 0%, #eeddbe 100%);
+  --fond: #f2e4ca;
+  --fond-panneau: #fdf8ec;
+  --fond-relief: #efdcb9;
+  --bordure: #d6bd93;
 
-  --texte: #3a2a18;
-  --texte-secondaire: #93765a;
+  --texte: #3b2a17;
+  --texte-secondaire: #8d7150;
   --texte-inverse: #fff8ec;
 
-  --accent: #e8712d;
-  --danger: #cf3f2e;
+  --accent: #e2661f;
+  --danger: #c4342a;
+  --solo: #eab000;
 
-  --vide: #a08a68;
-  --rec: #d62f22;
-  --overdub: #e9930c;
-  --lecture: #2f9e4f;
+  --vide: #a89272;
+  --rec: #cf2f1f;
+  --overdub: #dd8a07;
+  --lecture: #2f9153;
 
   --rayon: 18px;
   --rayon-bouton: 14px;
 
-  /* Boutons bombés années 70 : dégradé + reflet en haut */
-  --relief-bouton: linear-gradient(180deg, #fffdf3, #eeddba);
-  --ombre-bouton: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 2px 3px rgba(90, 60, 20, 0.18);
-  --relief-pastille: radial-gradient(circle at 35% 30%, #fffaf0, #ead7b2 72%);
-  --relief-pad: linear-gradient(180deg, #fffdf3, #efdfc0);
-  --ombre-panneau: 0 2px 8px rgba(90, 60, 20, 0.1);
+  /* Boutons bombés : reflet franc en haut, ombre chaude en bas */
+  --relief-bouton: linear-gradient(180deg, #fffdf5, #ecd9b6);
+  --ombre-bouton: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2px 3px rgba(90, 60, 20, 0.2);
+  --relief-pastille: radial-gradient(circle at 35% 28%, #fffaf0, #e7d2ab 72%);
+  --relief-pad: linear-gradient(180deg, #fffdf5, #eddcba);
+  --ombre-panneau: 0 2px 8px rgba(90, 60, 20, 0.12);
 }
 
-/* ── Thème Rock : sombre, noir/rouge, métal brossé ───────────── */
+/* ── Rock — chrome, noir, rouge ──────────────────────────────────
+   Le chrome se joue sur le dégradé des boutons : clair en haut,
+   sombre au milieu, clair en bas — la façon dont un cylindre poli
+   renvoie la lumière. Angles serrés, typographie condensée.         */
 
 body[data-theme="rock"] {
   color-scheme: dark;
@@ -51,32 +75,194 @@ body[data-theme="rock"] {
   --casse-titre: uppercase;
   --espacement-titre: 0.12em;
 
-  --fond: #0e0e11;
+  --fond-page: linear-gradient(180deg, #141418 0%, #07070a 100%);
+  --fond: #0b0b0e;
   --fond-panneau: #17171c;
-  --fond-relief: #232329;
-  --bordure: #34343d;
+  --fond-relief: #26262c;
+  --bordure: #3c3c46;
 
-  --texte: #ecebee;
-  --texte-secondaire: #8f8e99;
-  --texte-inverse: #16060a;
+  --texte: #f1eff3;
+  --texte-secondaire: #918f9b;
+  --texte-inverse: #150406;
 
-  --accent: #e63946;
-  --danger: #ff453a;
+  --accent: #e01b2e;
+  --danger: #ff3b30;
+  --solo: #ffb200;
 
-  --vide: #5c5c66;
-  --rec: #ff2e2e;
+  --vide: #62626e;
+  --rec: #ff2020;
   --overdub: #ff9500;
-  --lecture: #30d158;
+  --lecture: #35d95f;
 
-  --rayon: 8px;
-  --rayon-bouton: 5px;
+  --rayon: 6px;
+  --rayon-bouton: 4px;
 
-  /* Métal brossé : fines stries verticales */
-  --relief-bouton: repeating-linear-gradient(90deg, #26262d 0 2px, #202026 2px 4px);
-  --ombre-bouton: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 4px rgba(0, 0, 0, 0.5);
-  --relief-pastille: radial-gradient(circle at 35% 30%, #2b2b33, #17171c 72%);
-  --relief-pad: repeating-linear-gradient(90deg, #26262d 0 2px, #1d1d23 2px 4px);
+  --relief-bouton: linear-gradient(180deg, #74767f 0%, #33353c 16%, #1c1d22 50%, #383a41 84%, #7d7f89 100%);
+  --ombre-bouton: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 2px 5px rgba(0, 0, 0, 0.65);
+  --relief-pastille: radial-gradient(circle at 38% 24%, #82848d, #1a1b20 68%);
+  --relief-pad: linear-gradient(180deg, #5d5f68 0%, #2a2b31 20%, #1a1b1f 55%, #313339 86%, #64666f 100%);
+  --ombre-panneau: 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+
+/* ── Techno — néons cyan et magenta sur noir ─────────────────────
+   Tout est plat et tranchant, la lumière ne vient plus d'un reflet
+   mais des halos. Le rouge d'enregistrement vire au magenta pour
+   rester dans la gamme sans cesser d'alerter.                       */
+
+body[data-theme="techno"] {
+  color-scheme: dark;
+
+  --police: "Segoe UI", system-ui, sans-serif;
+  --casse-titre: uppercase;
+  --espacement-titre: 0.32em;
+
+  --fond-page: radial-gradient(125% 85% at 50% 0%, #111c30 0%, #04050a 62%);
+  --fond: #04050a;
+  --fond-panneau: #0b1019;
+  --fond-relief: #151d2c;
+  --bordure: #26324c;
+
+  --texte: #dff3ff;
+  --texte-secondaire: #6f88a8;
+  --texte-inverse: #02060c;
+
+  --accent: #14e0ff;
+  --danger: #ff2f7a;
+  --solo: #ffc400;
+
+  --vide: #3d4a63;
+  --rec: #ff2f7a;
+  --overdub: #ffc400;
+  --lecture: #29ffb0;
+
+  --rayon: 3px;
+  --rayon-bouton: 2px;
+
+  --relief-bouton: linear-gradient(180deg, #17223a, #0c1220);
+  --ombre-bouton: inset 0 0 0 1px rgba(20, 224, 255, 0.14), 0 0 12px rgba(20, 224, 255, 0.07);
+  --relief-pastille: radial-gradient(circle at 40% 30%, #16283f, #060911 70%);
+  --relief-pad: linear-gradient(180deg, #16233a, #0b1120);
+  --ombre-panneau: 0 0 18px rgba(20, 224, 255, 0.08);
+}
+
+/* ── Blues — bleu nuit et laiton ─────────────────────────────────
+   Lumière basse de club, cuivres qui accrochent la lumière. Contours
+   doux, contrastes tenus.                                           */
+
+body[data-theme="blues"] {
+  color-scheme: dark;
+
+  --police: "Segoe UI", system-ui, sans-serif;
+  --casse-titre: none;
+  --espacement-titre: 0.04em;
+
+  --fond-page: linear-gradient(180deg, #11223d 0%, #060c16 100%);
+  --fond: #08111f;
+  --fond-panneau: #101d31;
+  --fond-relief: #1b2d47;
+  --bordure: #2d425f;
+
+  --texte: #e8eef7;
+  --texte-secondaire: #8ba3c0;
+  --texte-inverse: #0a1220;
+
+  --accent: #d9a441;
+  --danger: #e2564a;
+  --solo: #ff8a4c;
+
+  --vide: #4d6382;
+  --rec: #e64a3f;
+  --overdub: #e6a12c;
+  --lecture: #47c98a;
+
+  --rayon: 12px;
+  --rayon-bouton: 9px;
+
+  --relief-bouton: linear-gradient(180deg, #253a53, #14243a);
+  --ombre-bouton: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 2px 6px rgba(0, 0, 0, 0.45);
+  --relief-pastille: radial-gradient(circle at 36% 28%, #2d4667, #0d192b 70%);
+  --relief-pad: linear-gradient(180deg, #213551, #121e32);
+  --ombre-panneau: 0 3px 14px rgba(0, 0, 0, 0.5);
+}
+
+/* ── Reggae — vert, or, rouge sur terre ──────────────────────────
+   Palette rasta assumée mais posée sur un fond terreux plutôt que
+   criard. Angles très arrondis : rien ne presse.                    */
+
+body[data-theme="reggae"] {
+  color-scheme: dark;
+
+  --police: "Segoe UI", ui-rounded, Quicksand, system-ui, sans-serif;
+  --casse-titre: none;
+  --espacement-titre: 0.03em;
+
+  --fond-page: linear-gradient(180deg, #1d2415 0%, #0c0f08 100%);
+  --fond: #10140b;
+  --fond-panneau: #1c2216;
+  --fond-relief: #2b341f;
+  --bordure: #414d2f;
+
+  --texte: #f2f0e2;
+  --texte-secondaire: #9aa584;
+  --texte-inverse: #101408;
+
+  --accent: #f2b705;
+  --danger: #d8402f;
+  --solo: #ff7043;
+
+  --vide: #5d6a48;
+  --rec: #e03a26;
+  --overdub: #f2a007;
+  --lecture: #4fbf4a;
+
+  --rayon: 20px;
+  --rayon-bouton: 16px;
+
+  --relief-bouton: linear-gradient(180deg, #364126, #212a17);
+  --ombre-bouton: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 2px 5px rgba(0, 0, 0, 0.45);
+  --relief-pastille: radial-gradient(circle at 36% 28%, #3d4a27, #161b0f 70%);
+  --relief-pad: linear-gradient(180deg, #323d22, #1d2414);
   --ombre-panneau: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+/* ── Jazz — ivoire, encre, laiton ────────────────────────────────
+   Le seul thème clair avec Funk, mais tout l'inverse : sobre,
+   typographie à empattements, comme une pochette Blue Note.         */
+
+body[data-theme="jazz"] {
+  color-scheme: light;
+
+  --police: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --casse-titre: none;
+  --espacement-titre: 0.06em;
+
+  --fond-page: linear-gradient(170deg, #f7f2e8 0%, #e6ddcd 100%);
+  --fond: #ebe3d4;
+  --fond-panneau: #faf6ee;
+  --fond-relief: #e9e1d1;
+  --bordure: #cbbfa8;
+
+  --texte: #1f1c17;
+  --texte-secondaire: #7d7263;
+  --texte-inverse: #faf6ee;
+
+  --accent: #9a6b1f;
+  --danger: #a8342a;
+  --solo: #7b4fa8;
+
+  --vide: #a09582;
+  --rec: #b02f24;
+  --overdub: #bd7a10;
+  --lecture: #3d7f4e;
+
+  --rayon: 10px;
+  --rayon-bouton: 7px;
+
+  --relief-bouton: linear-gradient(180deg, #fffdf8, #e8e0cf);
+  --ombre-bouton: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 3px rgba(60, 45, 20, 0.18);
+  --relief-pastille: radial-gradient(circle at 35% 28%, #fffdf7, #e2d9c6 72%);
+  --relief-pad: linear-gradient(180deg, #fffdf8, #eae2d1);
+  --ombre-panneau: 0 2px 7px rgba(60, 45, 20, 0.1);
 }
 
 /* ── Base ────────────────────────────────────────────────────── */
@@ -94,13 +280,14 @@ html, body {
 }
 
 body {
-  background: var(--fond);
+  background: var(--fond-page);
+  background-attachment: fixed; /* le dégradé habille l'écran, pas le document */
   color: var(--texte);
   font-family: var(--police);
   min-height: 100dvh;
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
-  transition: background 350ms, color 350ms;
+  transition: color 350ms;
 }
 
 :focus-visible {
@@ -779,9 +966,12 @@ body[data-mode="quantifie"] .solo-libre { display: none !important; }
   color: var(--texte-inverse);
 }
 
+/* Le solo a sa propre couleur, choisie thème par thème pour ne pas se
+   confondre avec l'accent — sur les palettes laiton, un ambre aurait
+   été indiscernable d'un bouton simplement sélectionné. */
 .piste__solo[aria-pressed="true"] {
-  background: var(--overdub);
-  border-color: var(--overdub);
+  background: var(--solo);
+  border-color: var(--solo);
   color: var(--texte-inverse);
 }
 

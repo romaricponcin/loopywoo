@@ -177,6 +177,20 @@ Validée le 26/07/2026 (micro intégré) : boucle propre, aucun clic au raccord.
 
 ---
 
+## Étape 6 sexies — Six ambiances graphiques (demande du 27/07/2026)
+
+**Funk/Soul**, **Rock** (chrome, noir, rouge), **Techno**, **Blues**, **Reggae**, **Jazz**. Deux thèmes clairs, quatre sombres.
+
+Le pari du système de variables posé à l'étape 1 tient : les quatre nouveaux thèmes n'ont demandé **aucune modification du HTML ni du JavaScript**, uniquement des blocs `body[data-theme="…"]`.
+
+Deux variables ajoutées, définies dans les six thèmes :
+- `--fond-page` — fond du document, qui peut être un dégradé (halo radial pour Techno, dégradé vertical pour Rock et Blues) là où `--fond` reste une couleur plate pour les surfaces creusées.
+- `--solo` — le bouton solo réutilisait `--overdub`, indiscernable de l'accent sur les palettes laiton (Blues, Jazz). Chaque thème choisit désormais une couleur qui tranche avec son accent.
+
+Contrainte respectée : les états rec/overdub/lecture gardent leur sémantique de couleur partout, seule la teinte s'accorde à la palette (le rouge d'enregistrement vire au magenta en Techno, sans cesser d'alerter).
+
+---
+
 ## Étape 6 quinquies — Solo et clavier réorganisé (demande du 27/07/2026)
 
 Bouton **S** à côté de **M** sur chaque piste : le solo l'emporte sur le mute, plusieurs solos se cumulent, les pistes silencieuses s'affichent en grisé, et l'export suit ce qu'on entend. Effacer une piste remet son solo à zéro.

@@ -185,9 +185,33 @@ Une ligne au-dessus donne aussi l'**estimation du navigateur** (entrée, sortie,
 
 ## 10. Changer d'ambiance
 
+Six habillages au choix dans ⚙ Paramètres. Ils ne changent **que l'apparence** : mêmes boutons, mêmes places, mêmes gestes. Et dans tous, les couleurs d'état restent lisibles — gris vide, rouge enregistrement, orange overdub, vert lecture — pour que tu ne sois jamais perdu en changeant de tenue.
+
+**Funk / Soul** — crème, orange brûlé, boutons bombés. Une pochette soul des années 70. C'est le thème par défaut, le plus accueillant.
+
+![Thème Funk / Soul](docs/captures/theme-funk.png)
+
+**Rock** — chrome, noir et rouge. Le reflet des boutons imite un cylindre poli : clair en haut, sombre au milieu, clair en bas. Angles serrés, typographie condensée.
+
 ![Thème Rock](docs/captures/theme-rock.png)
 
-Le thème *Rock* donne le même instrument dans une tenue différente : noir et rouge, aspect métal brossé. Les couleurs d'état des pistes restent identiques, pour que tu ne sois jamais perdu.
+**Techno** — néons cyan et magenta sur noir. Tout est plat et tranchant, la lumière ne vient plus d'un reflet mais des halos.
+
+![Thème Techno](docs/captures/theme-techno.png)
+
+**Blues** — bleu nuit et laiton. Lumière basse de club, cuivres qui accrochent la lumière, contours doux.
+
+![Thème Blues](docs/captures/theme-blues.png)
+
+**Reggae** — vert, or et rouge sur fond terreux. Angles très arrondis : rien ne presse.
+
+![Thème Reggae](docs/captures/theme-reggae.png)
+
+**Jazz** — ivoire, encre et laiton, avec une typographie à empattements. Sobre, comme une pochette Blue Note.
+
+![Thème Jazz](docs/captures/theme-jazz.png)
+
+> Ton choix est mémorisé : tu retrouves ton ambiance à la session suivante.
 
 ---
 
