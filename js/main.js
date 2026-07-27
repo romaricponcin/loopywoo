@@ -10,6 +10,12 @@ import { PisteBoucle } from "./looper.js";
 import { BoiteARythmes } from "./drums.js";
 import { Metronome } from "./metronome.js";
 import { rendreMix, encoderWav, telecharger, nomFichier } from "./export-wav.js";
+import {
+  detecterFrequence,
+  frequenceVersNote,
+  cordeLaPlusProche,
+  CORDES_BASSE,
+} from "./tuner.js";
 
 const CIRCONFERENCE = 282.74; // 2π × r(45), voir style.css
 
@@ -246,11 +252,109 @@ document.getElementById("btn-stop-general").addEventListener("click", () => {
   boucles.forEach((boucle) => boucle.arreter());
 });
 
+/* ═══════════════════════════════════════════════════════════════
+   Accordeur
+   ═══════════════════════════════════════════════════════════════ */
+
+const btnAccordeur = document.getElementById("btn-accordeur");
+const panneauAccordeur = document.getElementById("accordeur");
+const accNom = document.getElementById("acc-nom");
+const accLettre = document.getElementById("acc-lettre");
+const accHz = document.getElementById("acc-hz");
+const accAiguille = document.getElementById("acc-aiguille");
+const accMessage = document.getElementById("acc-message");
+const accCordes = document.getElementById("acc-cordes");
+
+const PERIODE_ANALYSE = 70; // ms entre deux analyses (l'œil n'en demande pas plus)
+const OUBLI = 900; // ms sans note avant de remettre l'affichage à zéro
+let derniereAnalyse = 0;
+let derniereNote = 0;
+
+CORDES_BASSE.forEach((corde) => {
+  const element = document.createElement("span");
+  element.className = "corde";
+  element.dataset.midi = String(corde.midi);
+  element.innerHTML = `${corde.nom}<small>${corde.octave}</small> · ${corde.lettre}`;
+  accCordes.appendChild(element);
+});
+
+function accordeurOuvert() {
+  return !panneauAccordeur.hidden;
+}
+
+btnAccordeur.addEventListener("click", () => {
+  const ouvrir = panneauAccordeur.hidden;
+  panneauAccordeur.hidden = !ouvrir;
+  btnAccordeur.setAttribute("aria-expanded", String(ouvrir));
+  btnAccordeur.textContent = ouvrir ? "Fermer" : "Ouvrir";
+  if (ouvrir && !moteur.actif) {
+    accMessage.textContent = "Active d'abord l'entrée audio ci-dessus.";
+  } else if (!ouvrir) {
+    reinitialiserAccordeur();
+  }
+});
+
+function reinitialiserAccordeur() {
+  panneauAccordeur.dataset.etat = "";
+  accNom.textContent = "—";
+  accLettre.textContent = "";
+  accHz.textContent = "—";
+  accAiguille.style.left = "50%";
+  accMessage.textContent = "Joue une corde à vide.";
+  accCordes
+    .querySelectorAll(".corde")
+    .forEach((c) => c.classList.remove("corde--visee", "corde--juste"));
+}
+
+function analyserHauteur(horodatage) {
+  if (horodatage - derniereAnalyse < PERIODE_ANALYSE) return;
+  derniereAnalyse = horodatage;
+
+  const echantillons = moteur.echantillonsEntree();
+  if (!echantillons) return;
+
+  const mesure = detecterFrequence(echantillons, moteur.contexte.sampleRate);
+  if (!mesure) {
+    if (horodatage - derniereNote > OUBLI) reinitialiserAccordeur();
+    return;
+  }
+  derniereNote = horodatage;
+
+  const note = frequenceVersNote(mesure.frequence);
+  const ecart = Math.abs(note.cents);
+  panneauAccordeur.dataset.etat =
+    ecart <= 5 ? "juste" : ecart <= 20 ? "proche" : "loin";
+
+  accNom.textContent = note.nom;
+  accLettre.textContent = `${note.lettre}${note.octave}`;
+  accHz.textContent = mesure.frequence.toFixed(1);
+  // ±50 cents occupent toute la largeur de la jauge
+  accAiguille.style.left = `${50 + Math.max(-50, Math.min(50, note.cents))}%`;
+  accMessage.textContent =
+    ecart <= 5
+      ? "C'est juste. 🎯"
+      : note.cents > 0
+        ? `${ecart} cents trop haut — détends un peu.`
+        : `${ecart} cents trop bas — tends un peu.`;
+
+  const visee = cordeLaPlusProche(note.midi);
+  accCordes.querySelectorAll(".corde").forEach((element) => {
+    const estVisee = Number(element.dataset.midi) === visee.midi;
+    element.classList.toggle("corde--visee", estVisee && ecart > 5);
+    element.classList.toggle(
+      "corde--juste",
+      estVisee && ecart <= 5 && note.midi === visee.midi
+    );
+  });
+}
+
 /* ── Boucle d'animation : anneaux, vumètre, position ─────────── */
 
-function rafraichirAffichage() {
+function rafraichirAffichage(horodatage) {
   const { crete } = moteur.mesurerNiveau();
   niveauVumetre.style.width = `${Math.min(100, crete * 130)}%`;
+
+  if (accordeurOuvert() && moteur.actif) analyserHauteur(horodatage);
 
   boucles.forEach((boucle) => {
     const anneau = elementPiste(boucle.numero).querySelector(
@@ -334,6 +438,7 @@ btnActiverAudio.addEventListener("click", async () => {
   }
   await creerPistes();
   await remplirPeripheriques();
+  if (accordeurOuvert()) reinitialiserAccordeur();
   btnActiverAudio.hidden = true;
   selectPeriph.disabled = false;
   chkMonitoring.disabled = false;

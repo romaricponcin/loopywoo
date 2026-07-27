@@ -403,6 +403,167 @@ body[data-mode="quantifie"] .solo-libre { display: none !important; }
   font-weight: 600;
 }
 
+/* ── Accordeur ───────────────────────────────────────────────── */
+
+.accordeur__barre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.accordeur__barre .panneau__titre {
+  margin: 0;
+}
+
+.accordeur {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.accordeur__lecture {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.accordeur__note {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  min-width: 4.2em;
+}
+
+.accordeur__nom {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.accordeur__lettre {
+  font-size: 0.9rem;
+  color: var(--texte-secondaire);
+}
+
+/* Jauge d'écart : le centre est la note juste, ±50 cents aux extrémités */
+.accordeur__jauge {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  background: var(--fond);
+  border: 1px solid var(--bordure);
+  border-radius: 17px;
+  overflow: hidden;
+}
+
+.accordeur__zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 45%;
+  width: 10%;
+  background: color-mix(in srgb, var(--lecture) 22%, transparent);
+}
+
+.accordeur__centre {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--texte-secondaire);
+  border-radius: 1px;
+}
+
+.accordeur__aiguille {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 50%;
+  width: 5px;
+  margin-left: -2.5px;
+  background: var(--vide);
+  border-radius: 3px;
+  transition: left 90ms linear, background 150ms;
+}
+
+.accordeur[data-etat="juste"] .accordeur__aiguille {
+  background: var(--lecture);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--lecture) 60%, transparent);
+}
+
+.accordeur[data-etat="proche"] .accordeur__aiguille { background: var(--overdub); }
+.accordeur[data-etat="loin"] .accordeur__aiguille { background: var(--rec); }
+
+.accordeur[data-etat="juste"] .accordeur__nom { color: var(--lecture); }
+
+.accordeur__hz {
+  min-width: 5.5em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 1rem;
+}
+
+.accordeur__hz small {
+  font-size: 0.7rem;
+  color: var(--texte-secondaire);
+}
+
+.accordeur__message {
+  margin: 0;
+  font-size: 0.8rem;
+  font-style: italic;
+  color: var(--texte-secondaire);
+}
+
+.accordeur__cordes {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.corde {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
+  padding: 0.35rem 0.2rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-bouton);
+  background: var(--relief-bouton);
+  font-size: 0.85rem;
+  color: var(--texte-secondaire);
+  transition: background 150ms, color 150ms, border-color 150ms;
+}
+
+.corde small {
+  font-size: 0.7em;
+  opacity: 0.7;
+}
+
+.corde--visee {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--texte-inverse);
+  font-weight: 700;
+}
+
+.corde--juste {
+  background: var(--lecture);
+  border-color: var(--lecture);
+  color: var(--texte-inverse);
+  font-weight: 700;
+}
+
+@media (min-width: 700px) {
+  .accordeur__nom { font-size: 2.4rem; }
+  .accordeur__jauge { height: 38px; }
+}
+
 /* ── Départ d'enregistrement ─────────────────────────────────── */
 
 .depart {

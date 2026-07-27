@@ -37,6 +37,33 @@
       </div>
     </section>
 
+    <!-- ══ Accordeur ══ -->
+    <section class="panneau panneau--accordeur" aria-labelledby="titre-accordeur">
+      <div class="accordeur__barre">
+        <h2 class="panneau__titre" id="titre-accordeur">Accordeur</h2>
+        <button type="button" class="btn btn--choix" id="btn-accordeur"
+                aria-expanded="false" aria-controls="accordeur">Ouvrir</button>
+      </div>
+
+      <div class="accordeur" id="accordeur" hidden>
+        <div class="accordeur__lecture">
+          <div class="accordeur__note">
+            <span class="accordeur__nom" id="acc-nom">—</span>
+            <span class="accordeur__lettre" id="acc-lettre"></span>
+          </div>
+          <div class="accordeur__jauge" id="acc-jauge" role="img"
+               aria-label="Écart avec la note juste">
+            <span class="accordeur__zone" aria-hidden="true"></span>
+            <span class="accordeur__centre" aria-hidden="true"></span>
+            <span class="accordeur__aiguille" id="acc-aiguille" aria-hidden="true"></span>
+          </div>
+          <div class="accordeur__hz"><span id="acc-hz">—</span> <small>Hz</small></div>
+        </div>
+        <p class="accordeur__message" id="acc-message">Joue une corde à vide.</p>
+        <div class="accordeur__cordes" id="acc-cordes"></div>
+      </div>
+    </section>
+
     <!-- ══ Transport global ══ -->
     <section class="transport" aria-label="Transport">
       <div class="transport__mode" role="radiogroup" aria-label="Mode de fonctionnement">

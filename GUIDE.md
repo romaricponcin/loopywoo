@@ -26,7 +26,28 @@ Ensuite :
 
 ---
 
-## 2. Choisir comment l'enregistrement démarre
+## 2. S'accorder
+
+Avant de boucler, autant partir juste. Le cadre **Accordeur**, sous l'entrée audio, se déplie avec le bouton **Ouvrir** et se replie quand tu n'en as plus besoin.
+
+![Accordeur : corde trop basse](docs/captures/accordeur.png)
+
+Joue une corde à vide et laisse-la sonner. Loopywoo affiche la note reconnue, sa fréquence, et surtout l'écart avec la note juste :
+
+- **L'aiguille** se place à gauche si tu es trop bas, à droite si tu es trop haut. Le centre de la jauge, en vert, c'est la zone juste.
+- **La couleur** te renseigne d'un coup d'œil : rouge tu es loin, orange tu approches, vert c'est bon.
+- **La phrase sous la jauge** te dit quoi faire, et de combien tu es loin.
+- **Les quatre cordes** en bas s'allument pour te montrer de laquelle tu te rapproches.
+
+![Accordeur : corde juste](docs/captures/accordeur-juste.png)
+
+L'accordeur reconnaît les notes bien au-delà des quatre cordes standard, jusqu'au si grave d'une cinq cordes. Sa précision est de l'ordre du centième de demi-ton, largement au-delà de ce que l'oreille distingue.
+
+> Joue **une seule corde à la fois**, et plutôt à vide. Si l'aiguille sautille, c'est souvent qu'une autre corde vibre encore : étouffe-les avec la paume.
+
+---
+
+## 3. Choisir comment l'enregistrement démarre
 
 ![Départ d'enregistrement](docs/captures/depart.png)
 
@@ -42,7 +63,7 @@ Ces trois modes ne concernent que **la toute première boucle**. Dès qu'une bou
 
 ---
 
-## 3. Libre ou quantifié ?
+## 4. Libre ou quantifié ?
 
 En haut de la page, deux boutons décident de la longueur de tes boucles.
 
@@ -54,7 +75,7 @@ En haut de la page, deux boutons décident de la longueur de tes boucles.
 
 ---
 
-## 4. Enregistrer et empiler
+## 5. Enregistrer et empiler
 
 ![Les quatre pistes](docs/captures/pistes.png)
 
@@ -89,7 +110,7 @@ Le gros bouton enchaîne les états à chaque clic : **vide → enregistrement �
 
 ---
 
-## 5. Ajouter des percussions
+## 6. Ajouter des percussions
 
 ![Pads de percussion](docs/captures/pads.png)
 
@@ -99,7 +120,7 @@ Frappe-les pendant un enregistrement ou un overdub : elles entrent dans la boucl
 
 ---
 
-## 6. Exporter ton morceau
+## 7. Exporter ton morceau
 
 Le bouton **⬇ Exporter le mix (WAV)**, en bas de page, s'active dès qu'une piste contient quelque chose. Tu récupères un fichier nommé par exemple `loopywoo-120bpm-2026-07-26-0925.wav`, prêt à ouvrir dans n'importe quel logiciel de musique.
 
@@ -112,7 +133,7 @@ Quelques précisions utiles :
 
 ---
 
-## 7. Les raccourcis clavier
+## 8. Les raccourcis clavier
 
 | Touche | Effet |
 |--------|-------|
@@ -124,7 +145,7 @@ La piste sélectionnée est celle qui a un contour coloré.
 
 ---
 
-## 8. Les réglages
+## 9. Les réglages
 
 ![Panneau des paramètres](docs/captures/parametres.png)
 
@@ -142,7 +163,7 @@ Le bouton **⚙** en haut à droite ouvre les paramètres. Tout ce que tu y règ
 
 ---
 
-## 9. Changer d'ambiance
+## 10. Changer d'ambiance
 
 ![Thème Rock](docs/captures/theme-rock.png)
 
@@ -150,7 +171,7 @@ Le thème *Rock* donne le même instrument dans une tenue différente : noir et 
 
 ---
 
-## 10. Sur téléphone
+## 11. Sur téléphone
 
 <img src="docs/captures/mobile.png" alt="Loopywoo sur téléphone" width="360">
 
@@ -174,3 +195,5 @@ En revanche, sois réaliste sur ce que le téléphone sait faire :
 **Mes couches ne tombent pas juste** — c'est la latence de ta chaîne audio : règle la compensation dans les paramètres.
 
 **Tout est décalé et je ne m'en sors plus** — efface les quatre pistes avec les boutons **✕** : la boucle de référence est remise à zéro et tu repars proprement.
+
+**L'accordeur n'affiche rien** — vérifie que l'entrée audio est activée et que le vumètre bouge. Joue une seule corde à la fois, franchement, et laisse-la sonner : sur une note trop faible ou un accord, l'accordeur préfère ne rien afficher plutôt que t'induire en erreur.

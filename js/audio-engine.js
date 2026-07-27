@@ -29,6 +29,8 @@ export class MoteurAudio {
     this.analyseur = null;
     this.donneesAnalyse = null;
     this.gainMonitoring = null;
+    this.analyseurAccordeur = null; // fenêtre longue, pour la détection de hauteur
+    this.donneesAccordeur = null;
 
     this.busSortie = null; // les pistes s'y branchent
     this.limiteur = null; // protection anti-saturation en bout de chaîne
@@ -90,6 +92,13 @@ export class MoteurAudio {
       this.analyseur.fftSize = 2048;
       this.donneesAnalyse = new Float32Array(this.analyseur.fftSize);
     }
+    if (!this.analyseurAccordeur) {
+      // Fenêtre longue : il faut plusieurs périodes d'un mi grave (41 Hz)
+      // pour que l'autocorrélation soit fiable. 8192 échantillons ≈ 170 ms.
+      this.analyseurAccordeur = this.contexte.createAnalyser();
+      this.analyseurAccordeur.fftSize = 8192;
+      this.donneesAccordeur = new Float32Array(this.analyseurAccordeur.fftSize);
+    }
     if (!this.gainMonitoring) {
       this.gainMonitoring = this.contexte.createGain();
       this.gainMonitoring.gain.value = 0;
@@ -98,6 +107,7 @@ export class MoteurAudio {
 
     this.sourceEntree = this.contexte.createMediaStreamSource(flux);
     this.sourceEntree.connect(this.analyseur);
+    this.sourceEntree.connect(this.analyseurAccordeur);
     this.sourceEntree.connect(this.gainMonitoring);
     if (this.noeudEnregistreur) {
       this.sourceEntree.connect(this.noeudEnregistreur);
@@ -173,6 +183,13 @@ export class MoteurAudio {
   /** Compensation de latence exprimée en échantillons. */
   get latenceEchantillons() {
     return Math.max(0, Math.round((this.latenceMs / 1000) * this.contexte.sampleRate));
+  }
+
+  /** Bloc temporel long de l'entrée, pour l'accordeur. */
+  echantillonsEntree() {
+    if (!this.analyseurAccordeur || !this.flux) return null;
+    this.analyseurAccordeur.getFloatTimeDomainData(this.donneesAccordeur);
+    return this.donneesAccordeur;
   }
 
   /** Niveau instantané de l'entrée : { rms, crete } entre 0 et ~1. */

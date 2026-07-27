@@ -177,6 +177,26 @@ Validée le 26/07/2026 (micro intégré) : boucle propre, aucun clic au raccord.
 
 ---
 
+## Étape 6 ter — Accordeur (demande du 27/07/2026)
+
+**Estimation : 2–3 h** — codé, en attente de validation utilisateur.
+
+Cadre dépliable placé sous l'entrée audio (plutôt qu'un onglet : l'accordeur exploite le même signal que le vumètre, et replié il ne coûte aucune hauteur).
+
+| Point | Choix |
+|-------|-------|
+| Méthode | **Autocorrélation normalisée**, pas de FFT : à 41 Hz (mi grave), la résolution d'une FFT devient trop grossière, alors qu'un signal de basse est très périodique — cas idéal pour l'autocorrélation. |
+| Coût | Sous-échantillonnage ×4 avant analyse (inutile de travailler à 48 kHz pour des fondamentales sous 400 Hz ; la moyenne glissante atténue au passage les harmoniques). **1,3 ms par analyse**, rafraîchie toutes les 70 ms. |
+| Erreurs d'octave | On retient le **premier** sommet proche du maximum, pas le plus haut : le pic à la période double l'emporte souvent quand l'harmonique 2 domine, et l'accordeur afficherait une octave trop bas. |
+| Précision | Interpolation parabolique du sommet → **0,01 cent** sur les cordes à vide en test synthétique, 0,00 cent sur signal réel injecté dans le graphe. |
+| Fenêtre | Analyseur dédié à `fftSize` 8192 (≈ 170 ms, soit 7,7 périodes d'un mi grave). Le vumètre garde le sien à 2048 pour rester réactif. |
+| Rejet | Seuils de niveau (RMS) et de clarté : le silence et le bruit blanc ne produisent aucune lecture plutôt qu'une valeur fausse. |
+| Affichage | Note en français + notation internationale, jauge d'écart ±50 cents avec zone juste à ±5, fréquence en Hz, et les quatre cordes de basse dont la plus proche s'allume. |
+
+**Validation** : accorder la basse au calme, comparer avec un accordeur du commerce.
+
+---
+
 ## Étape 6 bis — Départ d'enregistrement (demande du 26/07/2026)
 
 **Estimation : 1–2 h** — codée, en attente de validation utilisateur.
