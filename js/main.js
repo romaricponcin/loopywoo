@@ -250,6 +250,12 @@ elementsPistes.forEach((element) => {
 
 document.getElementById("btn-stop-general").addEventListener("click", () => {
   boucles.forEach((boucle) => boucle.arreter());
+  // Le métronome a pu s'allumer tout seul pour un décompte : « tout
+  // arrêter » l'arrête aussi, et l'interrupteur suit.
+  if (metronome?.actif) {
+    metronome.arreter();
+    chkMetronome.checked = false;
+  }
 });
 
 /* ═══════════════════════════════════════════════════════════════
