@@ -177,6 +177,17 @@ Validée le 26/07/2026 (micro intégré) : boucle propre, aucun clic au raccord.
 
 ---
 
+## Étape 6 octies — Pads à deux mains (demande du 30/07/2026)
+
+Mappage demandé : **A Z E R** main gauche (kick, snare, clap, tom), **J K L M** main droite (hi-hat fermé, hi-hat ouvert, shaker, cowbell) — J K L M étant la position de repos de la main droite sur un clavier français.
+
+Deux conséquences traitées :
+
+- **Conflit sur M**, jusque-là raccourci « muet ». Les percussions sont bien plus sollicitées que les commandes de piste : M leur revient, et le muet passe sur **C** (« Couper »). Solo reste sur S.
+- **Grille réordonnée** : la seconde rangée devient Clap, Tom, Shaker, Cowbell au lieu de Clap, Shaker, Tom, Cowbell, pour que les touches se lisent E R L M de gauche à droite. Chaque main couvre ainsi les deux pads de son côté, à l'écran comme sous les doigts.
+
+---
+
 ## Étape 6 septies — Lancement PC et profils (demande du 30/07/2026)
 
 **Lancement** — `Lancer Loopywoo.cmd` → `outils/Lancer-Loopywoo.ps1` : cherche un port libre (Windows en réserve certains, dont 8000 sur cette machine), sert le dossier via Python ou, à défaut, son propre `HttpListener`, puis ouvre Chrome ou Edge en mode application. Un serveur reste indispensable : en `file://` les navigateurs refusent les modules ES et l'AudioWorklet.

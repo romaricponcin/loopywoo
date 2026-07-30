@@ -119,7 +119,16 @@ Le gros bouton enchaîne les états à chaque clic : **vide → enregistrement �
 
 ![Pads de percussion](docs/captures/pads.png)
 
-Huit percussions, jouables à la souris, au doigt sur téléphone, ou au clavier avec les touches indiquées sur chaque pad : **A Z E R** pour la rangée du haut, **W X C V** pour celle du bas. Sur un clavier français ces deux rangées sont l'une au-dessus de l'autre, la grille des pads tombe donc naturellement sous les doigts. La rangée du milieu reste libre pour les commandes de piste.
+Huit percussions, jouables à la souris, au doigt sur téléphone, ou au clavier avec les touches indiquées sur chaque pad.
+
+Le clavier est fait pour se jouer **à deux mains**, comme un vrai pad de batterie :
+
+| | Colonne 1 | Colonne 2 | Colonne 3 | Colonne 4 |
+|---|---|---|---|---|
+| **Rangée du haut** | Kick **A** | Snare **Z** | Hi-hat fermé **J** | Hi-hat ouvert **K** |
+| **Rangée du bas** | Clap **E** | Tom **R** | Shaker **L** | Cowbell **M** |
+
+La **main gauche** tient A Z E R, la **main droite** J K L M — sa position de repos naturelle sur un clavier français. Chaque main couvre les deux pads de son côté, exactement comme ils sont disposés à l'écran : tu peux jouer un kick et un hi-hat simultanément sans croiser les doigts.
 
 Frappe-les pendant un enregistrement ou un overdub : elles entrent dans la boucle exactement là où tu les as jouées. Contrairement à ta basse, les pads ne passent pas par l'entrée audio, donc ils ne subissent aucune latence — ils tombent toujours juste.
 
@@ -140,19 +149,19 @@ Quelques précisions utiles :
 
 ## 8. Les raccourcis clavier
 
-Le clavier est organisé en deux familles : la **rangée du milieu** commande la piste sélectionnée, les **deux autres rangées** jouent les percussions.
-
 | Touche | Effet |
 |--------|-------|
 | **1 à 4** | Choisit la piste active (rangée du haut ou pavé numérique) |
 | **Espace** | Fait avancer la piste sélectionnée : enregistrer, lire, overdub… |
 | **Échap** | Arrête la piste sélectionnée |
 | **S** | Solo de la piste sélectionnée |
-| **M** | Muet sur la piste sélectionnée |
-| **A Z E R** | Kick, snare, hi-hat fermé, hi-hat ouvert |
-| **W X C V** | Clap, shaker, tom, cowbell |
+| **C** | Coupe le son de la piste sélectionnée (muet) |
+| **A Z E R** | Percussions, main gauche : kick, snare, clap, tom |
+| **J K L M** | Percussions, main droite : hi-hat fermé, hi-hat ouvert, shaker, cowbell |
 
 La piste sélectionnée est celle qui a un contour coloré.
+
+> **C** et non **M** pour le muet : la lettre M sert désormais au cowbell, les percussions étant bien plus sollicitées que les commandes de piste. Retiens-le comme « **C**ouper ».
 
 ---
 

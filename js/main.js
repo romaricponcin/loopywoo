@@ -833,20 +833,20 @@ btnAppliquerLatence.addEventListener("click", () => {
    ═══════════════════════════════════════════════════════════════ */
 
 /**
- * Les percussions occupent deux rangées entières du clavier, la rangée
- * du milieu restant libre pour les commandes de piste (S et M y sont).
- * Sur un clavier français, A Z E R et W X C V sont bien l'une au-dessus
- * de l'autre : la grille des pads se retrouve sous les doigts.
+ * Jeu à deux mains, disposition française : la main gauche tient
+ * A Z E R, la main droite J K L M — sa position de repos naturelle.
+ * Chaque main couvre les deux pads de son côté dans les deux rangées,
+ * exactement comme ils sont affichés à l'écran.
  */
 const TOUCHES_PADS = {
   a: "kick",
   z: "snare",
-  e: "hihat-ferme",
-  r: "hihat-ouvert",
-  w: "clap",
-  x: "shaker",
-  c: "tom",
-  v: "cowbell",
+  e: "clap",
+  r: "tom",
+  j: "hihat-ferme",
+  k: "hihat-ouvert",
+  l: "shaker",
+  m: "cowbell",
 };
 
 /**
@@ -917,7 +917,8 @@ document.addEventListener("keydown", (evt) => {
     return;
   }
 
-  if (touche === "m") {
+  // « Couper » : M est passé aux percussions, bien plus sollicitées.
+  if (touche === "c") {
     if (!exigerAudio()) return;
     basculerMuet(pisteSelectionnee);
     return;
