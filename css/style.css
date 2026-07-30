@@ -1177,6 +1177,26 @@ body[data-mode="quantifie"] .solo-libre { display: none !important; }
   margin: 0.4rem 0 0;
 }
 
+/* ── Profils de réglages ─────────────────────────────────────── */
+
+.parametres__champ--profils {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--bordure);
+}
+
+.profils__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+
+.profils__actions .btn {
+  flex: 1 1 auto;
+  font-size: 0.78rem;
+  padding: 0.3rem 0.5rem;
+}
+
 /* ── Assistant de mesure de latence ──────────────────────────── */
 
 .latence {

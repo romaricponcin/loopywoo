@@ -1,0 +1,27 @@
+{
+  "name": "Loopywoo — Looper basse & percussions",
+  "short_name": "Loopywoo",
+  "description": "Looper audio pour basse et percussions : enregistre des boucles, superpose des couches, exporte en WAV.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f4e7d0",
+  "theme_color": "#e2661f",
+  "categories": ["music", "productivity"],
+  "icons": [
+    {
+      "src": "icones/icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icones/icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

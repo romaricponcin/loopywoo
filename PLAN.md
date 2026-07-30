@@ -177,6 +177,24 @@ Validée le 26/07/2026 (micro intégré) : boucle propre, aucun clic au raccord.
 
 ---
 
+## Étape 6 septies — Lancement PC et profils (demande du 30/07/2026)
+
+**Lancement** — `Lancer Loopywoo.cmd` → `outils/Lancer-Loopywoo.ps1` : cherche un port libre (Windows en réserve certains, dont 8000 sur cette machine), sert le dossier via Python ou, à défaut, son propre `HttpListener`, puis ouvre Chrome ou Edge en mode application. Un serveur reste indispensable : en `file://` les navigateurs refusent les modules ES et l'AudioWorklet.
+
+Le `.cmd` est volontairement en ASCII pur — cmd.exe mangeait les accents et les caractères de cadre, ce qui produisait des erreurs à chaque lancement.
+
+**Installation** — manifeste + service worker + icônes générées : l'application s'installe depuis Chrome et s'ouvre depuis le menu Démarrer. Service worker en « réseau d'abord, cache en secours » : toujours frais quand le serveur tourne, mais ouvrable sans lui.
+
+**Profils** — `js/profils.js`. Une seule clé de stockage, ce qui rend l'export et l'import triviaux. Les réglages sont écrits en continu dans le profil actif (pas de bouton « Enregistrer » à oublier), les anciennes clés individuelles sont récupérées au premier lancement, et tout import est assaini champ par champ. Le périphérique d'entrée est retenu par son **libellé** et non son identifiant, qui change au fil des réinitialisations de permissions.
+
+Hors profils, volontairement : contenu des boucles, volumes de piste, mutes et solos — choix musicaux du moment, pas préférences.
+
+**Vérifié** : 32 contrôles (reprise des anciennes clés, persistance, profils multiples, refus de supprimer le dernier, export/import sans écrasement, fichiers invalides, stockage corrompu) ; lanceur exécuté pour de vrai, HTTP 200 et fenêtre application, sans erreur.
+
+**Reste ouvert** : GitHub Pages, pour l'usage mobile et l'accès depuis n'importe où.
+
+---
+
 ## Étape 6 sexies — Six ambiances graphiques (demande du 27/07/2026)
 
 **Funk/Soul**, **Rock** (chrome, noir, rouge), **Techno**, **Blues**, **Reggae**, **Jazz**. Deux thèmes clairs, quatre sombres.

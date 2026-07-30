@@ -3,9 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#111318">
+  <meta name="theme-color" content="#e2661f">
+  <meta name="description" content="Looper audio pour basse et percussions : enregistre des boucles, superpose des couches, exporte en WAV.">
   <title>Loopywoo — Looper basse &amp; percussions</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icones/icone-192.png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icones/icone-192.png">
 </head>
 <body data-theme="funk" data-mode="quantifie">
 
@@ -274,6 +278,21 @@
       <button type="button" class="btn btn--icone" id="btn-fermer-parametres" aria-label="Fermer">✕</button>
     </header>
     <div class="parametres__contenu">
+      <div class="parametres__champ parametres__champ--profils">
+        <label for="select-profil">Profil</label>
+        <select id="select-profil"></select>
+        <div class="profils__actions">
+          <button type="button" class="btn btn--choix" id="btn-profil-nouveau">Nouveau profil…</button>
+          <button type="button" class="btn btn--choix" id="btn-profil-supprimer">Supprimer</button>
+        </div>
+        <div class="profils__actions">
+          <button type="button" class="btn btn--choix" id="btn-profil-exporter">⬇ Sauvegarder dans un fichier</button>
+          <button type="button" class="btn btn--choix" id="btn-profil-importer">⬆ Restaurer un fichier</button>
+        </div>
+        <input type="file" id="fichier-profil" accept=".json,application/json" hidden>
+        <p class="parametres__aide" id="profil-message">Les réglages ci-dessous sont enregistrés automatiquement dans le profil actif. Crée un second profil pour un autre contexte (scène, casque, autre basse), ou garde une sauvegarde dans un fichier pour la retrouver sur un autre ordinateur.</p>
+      </div>
+
       <div class="parametres__champ">
         <label for="select-theme">Thème</label>
         <select id="select-theme">
@@ -325,5 +344,14 @@
   </footer>
 
   <script type="module" src="js/main.js"></script>
+  <script>
+    /* Rend l'application installable et utilisable hors ligne.
+       Silencieux si le contexte ne le permet pas (page ouverte en file://). */
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>

@@ -14,6 +14,7 @@ import {
   detecterAttaques,
   mesurerDecalage,
 } from "./latence.js";
+import { Profils, nomSauvegarde } from "./profils.js";
 import { rendreMix, encoderWav, telecharger, nomFichier } from "./export-wav.js";
 import {
   detecterFrequence,
@@ -34,6 +35,7 @@ const LIBELLES_ETAT = {
 };
 
 const moteur = new MoteurAudio();
+const profils = new Profils(); // ne touche que le stockage local, pas l'audio
 let transport = null;
 let batterie = null;
 let metronome = null;
@@ -489,6 +491,10 @@ btnActiverAudio.addEventListener("click", async () => {
   }
   await creerPistes();
   await remplirPeripheriques();
+  // Le profil est réappliqué maintenant : le contexte audio existe enfin,
+  // les volumes et le tempo peuvent réellement partir sur les bonnes valeurs.
+  appliquerReglages(profils.reglagesActifs);
+  await restaurerPeripherique();
   afficherEstimationNavigateur();
   if (accordeurOuvert()) reinitialiserAccordeur();
   btnActiverAudio.hidden = true;
@@ -505,10 +511,33 @@ selectPeriph.addEventListener("change", async () => {
   try {
     await moteur.demarrerEntree(selectPeriph.value);
     afficherMessageEntree("C'est branché.", "succes");
+    sauvegarderProfilActif();
   } catch (erreur) {
     afficherMessageEntree(messagePourErreur(erreur), "erreur");
   }
 });
+
+/**
+ * Rebranche le périphérique mémorisé dans le profil. On le retrouve par
+ * son libellé et non par son identifiant : celui-ci change au fil des
+ * réinitialisations de permissions, le nom de l'interface non.
+ */
+async function restaurerPeripherique() {
+  const voulu = profils.reglagesActifs.peripherique;
+  if (!voulu) return;
+  const option = Array.from(selectPeriph.options).find((o) => o.textContent === voulu);
+  if (!option || option.selected) return;
+  selectPeriph.value = option.value;
+  try {
+    await moteur.demarrerEntree(option.value);
+    afficherMessageEntree(`Entrée rebranchée sur « ${voulu} ». 🎸`, "succes");
+  } catch {
+    afficherMessageEntree(
+      `« ${voulu} » est indisponible : choisis une autre entrée dans la liste.`,
+      "erreur"
+    );
+  }
+}
 
 navigator.mediaDevices?.addEventListener("devicechange", () => {
   if (moteur.actif) remplirPeripheriques();
@@ -568,25 +597,14 @@ document.querySelectorAll("[data-depart]").forEach((bouton) => {
       .forEach((b) => b.setAttribute("aria-checked", "false"));
     bouton.setAttribute("aria-checked", "true");
     departAide.textContent = AIDES_DEPART[bouton.dataset.depart];
-    localStorage.setItem("loopywoo-depart", bouton.dataset.depart);
+    sauvegarderProfilActif();
   });
 });
 
-const departMemorise = localStorage.getItem("loopywoo-depart");
-if (departMemorise && AIDES_DEPART[departMemorise]) {
-  document.querySelector(`[data-depart="${departMemorise}"]`)?.click();
-}
-
 rangeSeuil.addEventListener("input", () => {
   valeurSeuil.textContent = rangeSeuil.value;
-  localStorage.setItem("loopywoo-seuil", rangeSeuil.value);
+  sauvegarderProfilActif();
 });
-
-const seuilMemorise = localStorage.getItem("loopywoo-seuil");
-if (seuilMemorise !== null) {
-  rangeSeuil.value = seuilMemorise;
-  valeurSeuil.textContent = seuilMemorise;
-}
 
 chkMetronome.addEventListener("change", () => {
   if (!metronome) return;
@@ -594,8 +612,10 @@ chkMetronome.addEventListener("change", () => {
   else metronome.arreter();
 });
 
-rangeTempo.addEventListener("input", () => appliquerTempo(Number(rangeTempo.value)));
-appliquerTempo(Number(rangeTempo.value));
+rangeTempo.addEventListener("input", () => {
+  appliquerTempo(Number(rangeTempo.value));
+  sauvegarderProfilActif();
+});
 
 document
   .querySelectorAll(".metronome__signature .btn--choix")
@@ -608,6 +628,7 @@ document
       affichageMesure.textContent = bouton.textContent;
       synchroniserTransport();
       metronome?.reinitialiser();
+      sauvegarderProfilActif();
     });
   });
 
@@ -619,6 +640,7 @@ document.querySelectorAll("[data-mode-choix]").forEach((bouton) => {
     bouton.setAttribute("aria-checked", "true");
     document.body.dataset.mode = bouton.dataset.modeChoix;
     synchroniserTransport();
+    sauvegarderProfilActif();
   });
 });
 
@@ -630,6 +652,7 @@ document.querySelectorAll("[data-mesures]").forEach((bouton) => {
     bouton.setAttribute("aria-checked", "true");
     affichageLongueur.innerHTML = `${bouton.dataset.mesures} <small>mes.</small>`;
     synchroniserTransport();
+    sauvegarderProfilActif();
   });
 });
 
@@ -661,31 +684,23 @@ btnExport.addEventListener("click", async () => {
 });
 
 /* ═══════════════════════════════════════════════════════════════
-   Réglages persistés
+   Réglages
    ═══════════════════════════════════════════════════════════════ */
 
 rangeVolumeGeneral.addEventListener("input", () => {
   const valeur = Number(rangeVolumeGeneral.value) / 100;
   moteur.busSortie?.gain.setTargetAtTime(valeur, moteur.contexte.currentTime, 0.01);
-  localStorage.setItem("loopywoo-volume-general", rangeVolumeGeneral.value);
+  sauvegarderProfilActif();
 });
 
 rangeVolumeMetronome.addEventListener("input", () => {
   metronome?.reglerVolume(Number(rangeVolumeMetronome.value) / 100);
-  localStorage.setItem("loopywoo-volume-metronome", rangeVolumeMetronome.value);
+  sauvegarderProfilActif();
 });
-
-for (const [cle, champ] of [
-  ["loopywoo-volume-general", rangeVolumeGeneral],
-  ["loopywoo-volume-metronome", rangeVolumeMetronome],
-]) {
-  const memorise = localStorage.getItem(cle);
-  if (memorise !== null) champ.value = memorise;
-}
 
 numLatence.addEventListener("change", () => {
   moteur.latenceMs = Number(numLatence.value) || 0;
-  localStorage.setItem("loopywoo-latence", String(moteur.latenceMs));
+  sauvegarderProfilActif();
 });
 
 /* ═══════════════════════════════════════════════════════════════
@@ -807,17 +822,11 @@ btnAppliquerLatence.addEventListener("click", () => {
   if (latenceMesuree === null) return;
   numLatence.value = String(latenceMesuree);
   moteur.latenceMs = latenceMesuree;
-  localStorage.setItem("loopywoo-latence", String(latenceMesuree));
+  sauvegarderProfilActif();
   latenceResultat.hidden = true;
   latenceConsigne.hidden = false;
   latenceConsigne.textContent = `Compensation réglée sur ${latenceMesuree} ms. ✅`;
 });
-
-const latenceMemorisee = localStorage.getItem("loopywoo-latence");
-if (latenceMemorisee !== null) {
-  numLatence.value = latenceMemorisee;
-  moteur.latenceMs = Number(latenceMemorisee);
-}
 
 /* ═══════════════════════════════════════════════════════════════
    Pads (flash visuel — synthèse à l'étape 5)
@@ -939,15 +948,178 @@ document
 voile.addEventListener("click", () => ouvrirParametres(false));
 
 const selectTheme = document.getElementById("select-theme");
-const CLE_THEME = "loopywoo-theme";
-
-const themeMemorise = localStorage.getItem(CLE_THEME);
-if (themeMemorise) {
-  document.body.dataset.theme = themeMemorise;
-  selectTheme.value = themeMemorise;
-}
 
 selectTheme.addEventListener("change", () => {
   document.body.dataset.theme = selectTheme.value;
-  localStorage.setItem(CLE_THEME, selectTheme.value);
+  sauvegarderProfilActif();
 });
+
+/* ═══════════════════════════════════════════════════════════════
+   Profils de réglages
+
+   Les réglages du panneau sont enregistrés en continu dans le profil
+   actif — pas de bouton « Enregistrer » à oublier. Les profils nommés
+   servent à basculer entre plusieurs contextes, et l'export dans un
+   fichier à emporter ses réglages ailleurs.
+   ═══════════════════════════════════════════════════════════════ */
+
+const selectProfil = document.getElementById("select-profil");
+const profilMessage = document.getElementById("profil-message");
+const fichierProfil = document.getElementById("fichier-profil");
+const AIDE_PROFILS = profilMessage.textContent;
+
+let profilsPrets = false; // évite d'écraser un profil pendant son application
+
+function choisirDansGroupe(selecteur, estChoisi) {
+  document
+    .querySelectorAll(selecteur)
+    .forEach((bouton) => bouton.setAttribute("aria-checked", String(estChoisi(bouton))));
+}
+
+/** Photographie l'état courant du panneau de réglages. */
+function lireReglages() {
+  return {
+    theme: selectTheme.value,
+    latenceMs: Number(numLatence.value) || 0,
+    volumeGeneral: Number(rangeVolumeGeneral.value),
+    volumeMetronome: Number(rangeVolumeMetronome.value),
+    seuil: Number(rangeSeuil.value),
+    depart: document.querySelector('[data-depart][aria-checked="true"]').dataset.depart,
+    mode: document.body.dataset.mode,
+    tempo: Number(rangeTempo.value),
+    signature: Number(
+      document
+        .querySelector('.metronome__signature [aria-checked="true"]')
+        .textContent.split("/")[0]
+    ),
+    mesures: Number(
+      document.querySelector('[data-mesures][aria-checked="true"]').dataset.mesures
+    ),
+    peripherique: selectPeriph.disabled
+      ? profils.reglagesActifs.peripherique
+      : selectPeriph.selectedOptions[0]?.textContent ?? null,
+  };
+}
+
+function appliquerReglages(reglages) {
+  profilsPrets = false;
+
+  selectTheme.value = reglages.theme;
+  document.body.dataset.theme = reglages.theme;
+
+  numLatence.value = String(reglages.latenceMs);
+  moteur.latenceMs = reglages.latenceMs;
+
+  rangeVolumeGeneral.value = String(reglages.volumeGeneral);
+  if (moteur.busSortie) moteur.busSortie.gain.value = reglages.volumeGeneral / 100;
+  rangeVolumeMetronome.value = String(reglages.volumeMetronome);
+  metronome?.reglerVolume(reglages.volumeMetronome / 100);
+
+  rangeSeuil.value = String(reglages.seuil);
+  valeurSeuil.textContent = String(reglages.seuil);
+
+  const depart = AIDES_DEPART[reglages.depart] ? reglages.depart : "immediat";
+  choisirDansGroupe("[data-depart]", (b) => b.dataset.depart === depart);
+  departAide.textContent = AIDES_DEPART[depart];
+
+  const mode = reglages.mode === "libre" ? "libre" : "quantifie";
+  choisirDansGroupe("[data-mode-choix]", (b) => b.dataset.modeChoix === mode);
+  document.body.dataset.mode = mode;
+
+  choisirDansGroupe(".metronome__signature .btn--choix", (b) =>
+    b.textContent.startsWith(String(reglages.signature))
+  );
+  affichageMesure.textContent = `${reglages.signature}/4`;
+
+  choisirDansGroupe("[data-mesures]", (b) => Number(b.dataset.mesures) === reglages.mesures);
+  affichageLongueur.innerHTML = `${reglages.mesures} <small>mes.</small>`;
+
+  appliquerTempo(reglages.tempo); // propage au transport et au métronome
+  profilsPrets = true;
+}
+
+function sauvegarderProfilActif() {
+  if (!profilsPrets) return;
+  profils.enregistrer(profils.actif, lireReglages());
+}
+
+function remplirSelectProfils() {
+  selectProfil.innerHTML = "";
+  for (const nom of profils.noms) {
+    const option = document.createElement("option");
+    option.value = nom;
+    option.textContent = nom;
+    option.selected = nom === profils.actif;
+    selectProfil.appendChild(option);
+  }
+  document.getElementById("btn-profil-supprimer").disabled = profils.noms.length <= 1;
+}
+
+function informerProfil(texte) {
+  profilMessage.textContent = texte;
+  setTimeout(() => {
+    profilMessage.textContent = AIDE_PROFILS;
+  }, 6000);
+}
+
+selectProfil.addEventListener("change", () => {
+  if (!profils.activer(selectProfil.value)) return;
+  appliquerReglages(profils.reglagesActifs);
+  informerProfil(`Profil « ${profils.actif} » chargé.`);
+});
+
+document.getElementById("btn-profil-nouveau").addEventListener("click", () => {
+  const nom = prompt("Nom du nouveau profil ?", "");
+  if (nom === null) return;
+  if (!nom.trim()) {
+    informerProfil("Il faut un nom pour créer un profil.");
+    return;
+  }
+  // Le nouveau profil part des réglages actuels : on duplique plutôt que de repartir de zéro.
+  profils.enregistrer(nom, lireReglages());
+  remplirSelectProfils();
+  informerProfil(`Profil « ${profils.actif} » créé à partir des réglages actuels.`);
+});
+
+document.getElementById("btn-profil-supprimer").addEventListener("click", () => {
+  const nom = profils.actif;
+  if (!confirm(`Supprimer le profil « ${nom} » ?`)) return;
+  if (!profils.supprimer(nom)) {
+    informerProfil("Impossible : il faut garder au moins un profil.");
+    return;
+  }
+  remplirSelectProfils();
+  appliquerReglages(profils.reglagesActifs);
+  informerProfil(`Profil « ${nom} » supprimé. « ${profils.actif} » est actif.`);
+});
+
+document.getElementById("btn-profil-exporter").addEventListener("click", () => {
+  const blob = new Blob([profils.exporter()], { type: "application/json" });
+  telecharger(blob, nomSauvegarde());
+  informerProfil("Sauvegarde téléchargée.");
+});
+
+document.getElementById("btn-profil-importer").addEventListener("click", () => {
+  fichierProfil.value = ""; // pour pouvoir réimporter le même fichier
+  fichierProfil.click();
+});
+
+fichierProfil.addEventListener("change", async () => {
+  const fichier = fichierProfil.files?.[0];
+  if (!fichier) return;
+  const resultat = profils.importer(await fichier.text());
+  if (!resultat) {
+    informerProfil("Ce fichier ne contient pas de profils Loopywoo.");
+    return;
+  }
+  remplirSelectProfils();
+  appliquerReglages(profils.reglagesActifs);
+  informerProfil(
+    `${resultat.importes.length} profil(s) restauré(s) : ${resultat.importes.join(", ")}.`
+  );
+});
+
+/* Application des réglages au démarrage — en dernier, quand tous les
+   éléments et fonctions ci-dessus existent. */
+remplirSelectProfils();
+appliquerReglages(profils.reglagesActifs);

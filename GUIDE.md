@@ -10,7 +10,9 @@ Tout se passe sur une seule page, sans rien installer.
 
 ## 1. Démarrer
 
-Ouvre la page dans Chrome, Firefox ou Edge. Rien ne fonctionne tant que tu n'as pas cliqué sur **🎸 Activer l'entrée audio** — c'est une règle des navigateurs : ils n'ouvrent le micro qu'après un geste de ta part.
+Double-clique **`Lancer Loopywoo.cmd`** à la racine du dossier. Une fenêtre noire s'ouvre — c'est le serveur, laisse-la ouverte — et Loopywoo apparaît dans sa propre fenêtre. Pour tout arrêter, ferme la fenêtre noire.
+
+Rien ne fonctionne tant que tu n'as pas cliqué sur **🎸 Activer l'entrée audio** — c'est une règle des navigateurs : ils n'ouvrent le micro qu'après un geste de ta part.
 
 Le navigateur te demande alors l'autorisation d'accéder au micro : accepte.
 
@@ -158,7 +160,13 @@ La piste sélectionnée est celle qui a un contour coloré.
 
 ![Panneau des paramètres](docs/captures/parametres.png)
 
-Le bouton **⚙** en haut à droite ouvre les paramètres. Tout ce que tu y règles est mémorisé pour tes prochaines sessions.
+Le bouton **⚙** en haut à droite ouvre les paramètres. Tout ce que tu y règles est **enregistré automatiquement** dans le profil actif — aucun bouton à penser à cliquer.
+
+**Profils** — en haut du panneau. Crée un profil par contexte : un pour le studio avec ta compensation de latence habituelle, un autre pour la scène, un troisième pour une autre basse. Le sélecteur bascule de l'un à l'autre, et tous tes réglages suivent.
+
+Deux boutons servent de vraie sauvegarde. **⬇ Sauvegarder dans un fichier** produit un `.json` daté que tu peux archiver ou emporter ; **⬆ Restaurer un fichier** le relit. Les profils importés s'ajoutent aux tiens sans jamais en écraser : si un nom est déjà pris, le nouveau reçoit un suffixe.
+
+Le contenu de tes boucles n'est pas dans les profils — ce sont des réglages, pas des enregistrements. Pour garder une boucle, exporte-la en WAV.
 
 **Thème** — deux ambiances au choix, *Funk / Soul* (chaleureuse) et *Rock* (sombre). Purement décoratif : la disposition ne change pas.
 
