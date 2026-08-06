@@ -177,6 +177,19 @@ Validée le 26/07/2026 (micro intégré) : boucle propre, aucun clic au raccord.
 
 ---
 
+## Étape 7 — Déploiement ✅ (06/08/2026)
+
+Dépôt **public** `romaricponcin/loopywoo`, GitHub Pages activé sur `main` à la racine :
+**https://romaricponcin.github.io/loopywoo/**
+
+- Public parce que Pages ne fonctionne sur un dépôt privé qu'avec une formule payante — et l'usage mobile était le but.
+- Les sauvegardes de profils (`profils/`) sont sorties du suivi git : réglages personnels, pas fichiers du projet.
+- Vérifié en ligne : tous les fichiers servis avec le bon type MIME (dont `manifest+json` pour le manifeste), application chargée sans erreur JavaScript.
+
+**Reste à valider par l'utilisateur** : tests réels sur Chrome Android et Safari iOS.
+
+---
+
 ## Étape 6 octies — Pads à deux mains (demande du 30/07/2026)
 
 Mappage demandé : **A Z E R** main gauche (kick, snare, clap, tom), **J K L M** main droite (hi-hat fermé, hi-hat ouvert, shaker, cowbell) — J K L M étant la position de repos de la main droite sur un clavier français.

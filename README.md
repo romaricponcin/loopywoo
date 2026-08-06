@@ -4,6 +4,8 @@ Looper audio pour basse et percussions, qui tourne dans le navigateur. Enregistr
 
 Pas de framework, pas d'installation de dépendances : le dossier se sert tel quel.
 
+### 👉 [Ouvrir Loopywoo](https://romaricponcin.github.io/loopywoo/)
+
 ![Loopywoo](docs/captures/vue-ensemble.png)
 
 👉 **[Guide d'utilisation illustré](GUIDE.md)** — pour apprendre à s'en servir.
@@ -26,11 +28,15 @@ Une fois Loopywoo ouvert, Chrome affiche une icône d'installation dans la barre
 
 L'application garde une copie locale de ses fichiers : si tu la lances sans démarrer le serveur, elle s'ouvre quand même. Lance quand même le serveur pour être sûr d'avoir la dernière version.
 
-### Et sur téléphone ?
+### En ligne, depuis n'importe où
 
-Il faut alors héberger Loopywoo en ligne — le plus simple est **GitHub Pages**, gratuit et en HTTPS (obligatoire pour accéder au micro hors de `localhost`). Le dépôt s'y publie tel quel, sans étape de compilation.
+Loopywoo est publié sur GitHub Pages : **[romaricponcin.github.io/loopywoo](https://romaricponcin.github.io/loopywoo/)**. Rien à lancer, rien à installer — l'adresse est en HTTPS, ce qui autorise l'accès au micro. C'est la voie à privilégier depuis le téléphone ou un autre ordinateur.
+
+Chaque `git push` sur `main` met le site à jour automatiquement.
 
 Cadrage réaliste côté mobile : **lecture, mixage et pads** fonctionnent bien ; **l'enregistrement d'un instrument** reste possible mais sans garantie sur la latence. Pour enregistrer sérieusement, reste sur l'ordinateur.
+
+> Les réglages et les profils sont stockés par le navigateur, séparément pour chaque adresse : ceux de `localhost` et ceux du site en ligne ne se mélangent pas. Pour transporter les tiens, utilise **⬇ Sauvegarder dans un fichier** d'un côté et **⬆ Restaurer un fichier** de l'autre.
 
 ---
 
