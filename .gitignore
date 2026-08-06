@@ -6,6 +6,9 @@ desktop.ini
 # Mix exportes depuis l'application (le dossier samples/ reste versionne)
 /*.wav
 
+# Sauvegardes de profils : personnelles, elles restent sur le disque
+/profils/
+
 # Harnais temporaires de test et de capture
 /_*.html
 /_*.js
