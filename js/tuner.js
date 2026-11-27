@@ -21,14 +21,6 @@ const RMS_MIN = 0.008; // en dessous, on considère qu'on n'joue pas
 const NOMS_FR = ["Do", "Do♯", "Ré", "Ré♯", "Mi", "Fa", "Fa♯", "Sol", "Sol♯", "La", "La♯", "Si"];
 const NOMS_INT = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
 
-/** Cordes d'une basse en accordage standard, du grave à l'aigu. */
-export const CORDES_BASSE = [
-  { midi: 28, nom: "Mi", lettre: "E", octave: 1 },
-  { midi: 33, nom: "La", lettre: "A", octave: 1 },
-  { midi: 38, nom: "Ré", lettre: "D", octave: 2 },
-  { midi: 43, nom: "Sol", lettre: "G", octave: 2 },
-];
-
 /** Moyenne glissante puis décimation : filtre anti-repliement du pauvre. */
 function reduire(donnees, facteur) {
   const taille = Math.floor(donnees.length / facteur);
@@ -134,11 +126,4 @@ export function frequenceVersNote(frequence, diapason = 440) {
     lettre: NOMS_INT[classe],
     octave: Math.floor(midi / 12) - 1,
   };
-}
-
-/** Corde de basse la plus proche de la note détectée. */
-export function cordeLaPlusProche(midi) {
-  return CORDES_BASSE.reduce((meilleure, corde) =>
-    Math.abs(corde.midi - midi) < Math.abs(meilleure.midi - midi) ? corde : meilleure
-  );
 }

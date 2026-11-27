@@ -19,8 +19,6 @@ import { rendreMix, encoderWav, telecharger, nomFichier } from "./export-wav.js"
 import {
   detecterFrequence,
   frequenceVersNote,
-  cordeLaPlusProche,
-  CORDES_BASSE,
 } from "./tuner.js";
 
 const CIRCONFERENCE = 282.74; // 2π × r(45), voir style.css
@@ -315,20 +313,20 @@ const accLettre = document.getElementById("acc-lettre");
 const accHz = document.getElementById("acc-hz");
 const accAiguille = document.getElementById("acc-aiguille");
 const accMessage = document.getElementById("acc-message");
-const accCordes = document.getElementById("acc-cordes");
 
 const PERIODE_ANALYSE = 70; // ms entre deux analyses (l'œil n'en demande pas plus)
 const OUBLI = 900; // ms sans note avant de remettre l'affichage à zéro
+const LISSAGE = 5; // mesures gardées pour la médiane
 let derniereAnalyse = 0;
 let derniereNote = 0;
+let mesuresRecentes = []; // fréquences récentes, pour un affichage stable
 
-CORDES_BASSE.forEach((corde) => {
-  const element = document.createElement("span");
-  element.className = "corde";
-  element.dataset.midi = String(corde.midi);
-  element.innerHTML = `${corde.nom}<small>${corde.octave}</small> · ${corde.lettre}`;
-  accCordes.appendChild(element);
-});
+/** Médiane : écarte les mesures aberrantes (octave ratée, attaque bruitée). */
+function mediane(valeurs) {
+  const triees = [...valeurs].sort((x, y) => x - y);
+  const milieu = Math.floor(triees.length / 2);
+  return triees.length % 2 ? triees[milieu] : (triees[milieu - 1] + triees[milieu]) / 2;
+}
 
 function accordeurOuvert() {
   return !panneauAccordeur.hidden;
@@ -353,9 +351,7 @@ function reinitialiserAccordeur() {
   accHz.textContent = "—";
   accAiguille.style.left = "50%";
   accMessage.textContent = "Joue une corde à vide.";
-  accCordes
-    .querySelectorAll(".corde")
-    .forEach((c) => c.classList.remove("corde--visee", "corde--juste"));
+  mesuresRecentes = [];
 }
 
 function analyserHauteur(horodatage) {
@@ -372,32 +368,40 @@ function analyserHauteur(horodatage) {
   }
   derniereNote = horodatage;
 
-  const note = frequenceVersNote(mesure.frequence);
+  // Nouvelle note : dès que deux mesures d'affilée s'accordent à plus d'un
+  // demi-ton de l'affichage, on repart d'elles pour suivre sans traîner.
+  // Une mesure isolée (octave ratée) reste, elle, noyée dans la médiane.
+  const centsEntre = (f1, f2) => Math.abs(1200 * Math.log2(f1 / f2));
+  const precedente = mesuresRecentes[mesuresRecentes.length - 1];
+  if (
+    precedente &&
+    centsEntre(mesure.frequence, mediane(mesuresRecentes)) > 100 &&
+    centsEntre(mesure.frequence, precedente) < 100
+  ) {
+    mesuresRecentes = [precedente];
+  }
+  mesuresRecentes.push(mesure.frequence);
+  if (mesuresRecentes.length > LISSAGE) mesuresRecentes.shift();
+  const frequence = mediane(mesuresRecentes);
+
+  // Chromatique : on vise toujours le demi-ton le plus proche. Ça marche
+  // pour n'importe quel accordage sans rien choisir.
+  const note = frequenceVersNote(frequence);
   const ecart = Math.abs(note.cents);
   panneauAccordeur.dataset.etat =
     ecart <= 5 ? "juste" : ecart <= 20 ? "proche" : "loin";
 
   accNom.textContent = note.nom;
   accLettre.textContent = `${note.lettre}${note.octave}`;
-  accHz.textContent = mesure.frequence.toFixed(1);
+  accHz.textContent = frequence.toFixed(1);
   // ±50 cents occupent toute la largeur de la jauge
   accAiguille.style.left = `${50 + Math.max(-50, Math.min(50, note.cents))}%`;
   accMessage.textContent =
     ecart <= 5
-      ? "C'est juste. 🎯"
+      ? `${note.nom} (${note.lettre}) : c'est juste. 🎯`
       : note.cents > 0
         ? `${ecart} cents trop haut — détends un peu.`
         : `${ecart} cents trop bas — tends un peu.`;
-
-  const visee = cordeLaPlusProche(note.midi);
-  accCordes.querySelectorAll(".corde").forEach((element) => {
-    const estVisee = Number(element.dataset.midi) === visee.midi;
-    element.classList.toggle("corde--visee", estVisee && ecart > 5);
-    element.classList.toggle(
-      "corde--juste",
-      estVisee && ecart <= 5 && note.midi === visee.midi
-    );
-  });
 }
 
 /* ── Boucle d'animation : anneaux, vumètre, position ─────────── */

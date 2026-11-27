@@ -39,11 +39,10 @@ Joue une corde à vide et laisse-la sonner. Loopywoo affiche la note reconnue, s
 - **L'aiguille** se place à gauche si tu es trop bas, à droite si tu es trop haut. Le centre de la jauge, en vert, c'est la zone juste.
 - **La couleur** te renseigne d'un coup d'œil : rouge tu es loin, orange tu approches, vert c'est bon.
 - **La phrase sous la jauge** te dit quoi faire, et de combien tu es loin.
-- **Les quatre cordes** en bas s'allument pour te montrer de laquelle tu te rapproches.
 
 ![Accordeur : corde juste](docs/captures/accordeur-juste.png)
 
-L'accordeur reconnaît les notes bien au-delà des quatre cordes standard, jusqu'au si grave d'une cinq cordes. Sa précision est de l'ordre du centième de demi-ton, largement au-delà de ce que l'oreille distingue.
+L'accordeur est **chromatique** : il reconnaît toute note jouée, sans rien régler. Il marche donc tel quel en standard (Mi La Ré Sol), en Drop D (Ré La Ré Sol), un ton plus bas (Ré Sol Do Fa) ou en Drop C (Do Sol Do Fa) : tourne la mécanique jusqu'à voir s'afficher la note voulue, puis centre l'aiguille. Il descend jusqu'au si grave d'une cinq cordes. Sa précision est de l'ordre du centième de demi-ton, largement au-delà de ce que l'oreille distingue.
 
 > Joue **une seule corde à la fois**, et plutôt à vide. Si l'aiguille sautille, c'est souvent qu'une autre corde vibre encore : étouffe-les avec la paume.
 

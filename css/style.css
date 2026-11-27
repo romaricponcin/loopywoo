@@ -714,42 +714,10 @@ body[data-mode="quantifie"] .solo-libre { display: none !important; }
   color: var(--texte-secondaire);
 }
 
-.accordeur__cordes {
-  display: flex;
-  gap: 0.4rem;
-  flex-wrap: wrap;
-}
-
-.corde {
-  flex: 1 1 auto;
-  min-width: 0;
-  text-align: center;
-  padding: 0.35rem 0.2rem;
-  border: 1px solid var(--bordure);
-  border-radius: var(--rayon-bouton);
-  background: var(--relief-bouton);
-  font-size: 0.85rem;
+.accordeur__aide {
+  margin: 0;
+  font-size: 0.75rem;
   color: var(--texte-secondaire);
-  transition: background 150ms, color 150ms, border-color 150ms;
-}
-
-.corde small {
-  font-size: 0.7em;
-  opacity: 0.7;
-}
-
-.corde--visee {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--texte-inverse);
-  font-weight: 700;
-}
-
-.corde--juste {
-  background: var(--lecture);
-  border-color: var(--lecture);
-  color: var(--texte-inverse);
-  font-weight: 700;
 }
 
 @media (min-width: 700px) {

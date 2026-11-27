@@ -9,7 +9,7 @@
       serveur local n'est pas lancé : le cache prend alors le relais.
    ═══════════════════════════════════════════════════════════════ */
 
-const CACHE = "loopywoo-v1";
+const CACHE = "loopywoo-v2";
 
 const ESSENTIELS = [
   "./",
@@ -53,7 +53,10 @@ self.addEventListener("fetch", (evenement) => {
   if (requete.method !== "GET") return;
 
   evenement.respondWith(
-    fetch(requete)
+    // « no-cache » : on revalide toujours auprès du serveur. Sans cela, le
+    // cache HTTP du navigateur peut resservir un ancien main.js pendant des
+    // jours, et une modification du code semble ne jamais arriver.
+    fetch(requete, { cache: "no-cache" })
       .then((reponse) => {
         // Copie silencieuse dans le cache pour la prochaine fois hors ligne
         if (reponse.ok) {
